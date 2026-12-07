@@ -4,7 +4,7 @@ module "englia_repository" {
   name         = "englia"
   description  = "English dictionary for English learners"
   homepage_url = "https://englia.app/"
-  private      = true
+  private      = false
 }
 
 resource "github_repository_pages" "englia" {
