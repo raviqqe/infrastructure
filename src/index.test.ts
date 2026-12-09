@@ -9,6 +9,7 @@ it("renders resources", async () => {
     },
     "infrastructure",
     "main",
+    true,
   );
   await import("./index.ts");
   await runtime.disconnect();
