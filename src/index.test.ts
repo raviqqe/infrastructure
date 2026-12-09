@@ -11,6 +11,6 @@ it("renders resources", async () => {
     "main",
     true,
   );
+
   await import("./index.ts");
-  await runtime.disconnect();
 });
