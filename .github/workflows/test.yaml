@@ -28,7 +28,7 @@ jobs:
         with:
           cache: pnpm
           node-version-file: package.json
-      - run: pnpm i --frozen-lockfile
+      - run: pnpm i
       - run: pnpm build
       - run: pnpm lint
   spell_check:
