@@ -5,7 +5,7 @@ on:
       - main
   pull_request:
 jobs:
-  test:
+  terraform_test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -17,15 +17,37 @@ jobs:
       - run: terraform -chdir=onerpc validate
       - run: terraform -chdir=mafty init -backend=false
       - run: terraform -chdir=mafty validate
+  pulumi_test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          cache: pnpm
+          node-version-file: package.json
+      - run: pnpm i --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm lint
   spell_check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: streetsidesoftware/cspell-action@v9.3.0
         with:
-          files: "**/*.{md,tf}"
+          files: "**/*.{md,tf,ts}"
   readme:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: raviqqe/markdown-link-check@v1.0.5
+  test:
+    needs:
+      - terraform_test
+      - pulumi_test
+      - spell_check
+      - readme
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: for result in ${{ join(needs.*.result, ' ') }}; do [ $result = success ]; done
