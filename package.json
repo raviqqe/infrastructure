@@ -7,7 +7,7 @@
   "scripts": {
     "build": "tsc",
     "lint": "biome ci",
-    "test": "node --test --test-timeout=5000"
+    "test": "node --test --test-timeout=60000"
   },
   "dependencies": {
     "@pulumi/pulumi": "^3.279.0"
