@@ -1,6 +1,9 @@
 {
   "extends": "@raviqqe/tsconfig",
   "compilerOptions": {
-    "noEmit": true
-  }
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "rootDir": "src"
+  },
+  "include": ["src"]
 }
