@@ -10,6 +10,7 @@
     "test": "node --test --test-timeout=60000"
   },
   "dependencies": {
+    "@pulumi/github": "^6.15.1",
     "@pulumi/pulumi": "^3.279.0"
   },
   "devDependencies": {
