@@ -6,7 +6,8 @@
   "main": "src/index.ts",
   "scripts": {
     "build": "tsc",
-    "lint": "biome ci"
+    "lint": "biome ci",
+    "test": "node --test"
   },
   "dependencies": {
     "@pulumi/pulumi": "^3.279.0"
@@ -15,6 +16,7 @@
     "@biomejs/biome": "^2.6.10",
     "@raviqqe/biome-config": "^2.0.29",
     "@raviqqe/tsconfig": "^3.0.5",
+    "@types/node": "^26.6.11",
     "pulumi": "^3.279.0",
     "typescript": "^7.0.2"
   },
