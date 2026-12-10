@@ -1,24 +1,32 @@
-import { Repository, RepositoryVulnerabilityAlerts } from "@pulumi/github";
+import {
+  Repository,
+  type RepositoryArgs,
+  RepositoryVulnerabilityAlerts,
+} from "@pulumi/github";
 
-const oxlintConfigRepository = new Repository("oxlint-config", {
+const repositoryArgs: RepositoryArgs = {
   allowAutoMerge: true,
   allowMergeCommit: false,
   allowRebaseMerge: false,
   allowSquashMerge: true,
   allowUpdateBranch: true,
   deleteBranchOnMerge: true,
-  description: "Oxlint configuration",
   hasIssues: true,
   hasProjects: true,
   hasWiki: true,
+  squashMergeCommitMessage: "PR_BODY",
+  squashMergeCommitTitle: "PR_TITLE",
+  visibility: "public",
+};
+
+const oxlintConfigRepository = new Repository("oxlint-config", {
+  ...repositoryArgs,
+  description: "Oxlint configuration",
   name: "oxlint-config",
   securityAndAnalysis: {
     secretScanning: { status: "enabled" },
     secretScanningPushProtection: { status: "enabled" },
   },
-  squashMergeCommitMessage: "PR_BODY",
-  squashMergeCommitTitle: "PR_TITLE",
-  visibility: "public",
 });
 
 new RepositoryVulnerabilityAlerts("oxlint-config", {
@@ -27,22 +35,7 @@ new RepositoryVulnerabilityAlerts("oxlint-config", {
 
 const tilRepository = new Repository(
   "til",
-  {
-    allowAutoMerge: true,
-    allowMergeCommit: false,
-    allowRebaseMerge: false,
-    allowSquashMerge: true,
-    allowUpdateBranch: true,
-    deleteBranchOnMerge: true,
-    description: "Today I learned",
-    hasIssues: true,
-    hasProjects: true,
-    hasWiki: true,
-    name: "til",
-    squashMergeCommitMessage: "PR_BODY",
-    squashMergeCommitTitle: "PR_TITLE",
-    visibility: "public",
-  },
+  { ...repositoryArgs, description: "Today I learned", name: "til" },
   { import: "til" },
 );
 
