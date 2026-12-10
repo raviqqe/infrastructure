@@ -16,6 +16,10 @@ const repositoryArgs: RepositoryArgs = {
   hasIssues: true,
   hasProjects: true,
   hasWiki: true,
+  securityAndAnalysis: {
+    secretScanning: { status: "enabled" },
+    secretScanningPushProtection: { status: "enabled" },
+  },
   squashMergeCommitMessage: "PR_BODY",
   squashMergeCommitTitle: "PR_TITLE",
   visibility: "public",
@@ -33,10 +37,6 @@ const oxlintConfigRepository = new Repository("oxlint-config", {
   ...repositoryArgs,
   description: "Oxlint configuration",
   name: "oxlint-config",
-  securityAndAnalysis: {
-    secretScanning: { status: "enabled" },
-    secretScanningPushProtection: { status: "enabled" },
-  },
 });
 
 new RepositoryVulnerabilityAlerts("oxlint-config", {
