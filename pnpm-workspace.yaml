@@ -1,2 +1,3 @@
 allowBuilds:
+  "@pulumi/command": false
   protobufjs: false
