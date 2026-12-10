@@ -1,6 +1,6 @@
 import { Repository, RepositoryVulnerabilityAlerts } from "@pulumi/github";
 
-const repository = new Repository("oxlint-config", {
+const oxlintConfigRepository = new Repository("oxlint-config", {
   allowAutoMerge: true,
   allowMergeCommit: false,
   allowRebaseMerge: false,
@@ -22,5 +22,32 @@ const repository = new Repository("oxlint-config", {
 });
 
 new RepositoryVulnerabilityAlerts("oxlint-config", {
-  repository: repository.name,
+  repository: oxlintConfigRepository.name,
 });
+
+const tilRepository = new Repository(
+  "til",
+  {
+    allowAutoMerge: true,
+    allowMergeCommit: false,
+    allowRebaseMerge: false,
+    allowSquashMerge: true,
+    allowUpdateBranch: true,
+    deleteBranchOnMerge: true,
+    description: "Today I learned",
+    hasIssues: true,
+    hasProjects: true,
+    hasWiki: true,
+    name: "til",
+    squashMergeCommitMessage: "PR_BODY",
+    squashMergeCommitTitle: "PR_TITLE",
+    visibility: "public",
+  },
+  { import: "til" },
+);
+
+new RepositoryVulnerabilityAlerts(
+  "til",
+  { repository: tilRepository.name },
+  { import: "til" },
+);
