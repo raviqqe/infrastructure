@@ -48,6 +48,20 @@ new local.Command(
   immutableReleasesArgs(oxlintConfigRepository),
 );
 
+const pickatRepository = new Repository("pickat", {
+  ...repositoryArgs,
+  name: "pickat",
+});
+
+new RepositoryVulnerabilityAlerts("pickat", {
+  repository: pickatRepository.name,
+});
+
+new local.Command(
+  "pickat-immutable-releases",
+  immutableReleasesArgs(pickatRepository),
+);
+
 const tilRepository = new Repository(
   "til",
   { ...repositoryArgs, description: "Today I learned", name: "til" },
