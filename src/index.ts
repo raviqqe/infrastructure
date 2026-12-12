@@ -13,6 +13,7 @@ const repositoryArgs: RepositoryArgs = {
   allowSquashMerge: true,
   allowUpdateBranch: true,
   deleteBranchOnMerge: true,
+  hasDiscussions: true,
   hasIssues: true,
   hasProjects: true,
   hasWiki: true,
