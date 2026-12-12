@@ -33,23 +33,19 @@ const immutableReleasesArgs = (repository: Repository): local.CommandArgs => {
   return { create: command("PUT"), delete: command("DELETE") };
 };
 
-for (const [name, repository] of Object.entries({
-  "oxlint-config": new Repository("oxlint-config", {
-    ...repositoryArgs,
-    description: "Oxlint configuration",
-    name: "oxlint-config",
-  }),
-  pickat: new Repository("pickat", { ...repositoryArgs, name: "pickat" }),
-  til: new Repository("til", {
-    ...repositoryArgs,
-    description: "Today I learned",
-    name: "til",
-  }),
-})) {
-  new RepositoryVulnerabilityAlerts(name, { repository: repository.name });
+for (const args of [
+  { description: "Oxlint configuration", name: "oxlint-config" },
+  { name: "pickat" },
+  { description: "Today I learned", name: "til" },
+]) {
+  const repository = new Repository(args.name, { ...repositoryArgs, ...args });
+
+  new RepositoryVulnerabilityAlerts(args.name, {
+    repository: repository.name,
+  });
 
   new local.Command(
-    `${name}-immutable-releases`,
+    `${args.name}-immutable-releases`,
     immutableReleasesArgs(repository),
   );
 }
