@@ -33,48 +33,27 @@ const immutableReleasesArgs = (repository: Repository): local.CommandArgs => {
   return { create: command("PUT"), delete: command("DELETE") };
 };
 
-const oxlintConfigRepository = new Repository("oxlint-config", {
-  ...repositoryArgs,
-  description: "Oxlint configuration",
-  name: "oxlint-config",
-});
+for (const args of [
+  {
+    description: "Oxlint configuration",
+    name: "oxlint-config",
+  },
+  {
+    name: "pickat",
+  },
+  {
+    description: "Today I learned",
+    name: "til",
+  },
+]) {
+  const repository = new Repository(args.name, { ...repositoryArgs, ...args });
 
-new RepositoryVulnerabilityAlerts("oxlint-config", {
-  repository: oxlintConfigRepository.name,
-});
+  new RepositoryVulnerabilityAlerts(args.name, {
+    repository: repository.name,
+  });
 
-new local.Command(
-  "oxlint-config-immutable-releases",
-  immutableReleasesArgs(oxlintConfigRepository),
-);
-
-const pickatRepository = new Repository("pickat", {
-  ...repositoryArgs,
-  name: "pickat",
-});
-
-new RepositoryVulnerabilityAlerts("pickat", {
-  repository: pickatRepository.name,
-});
-
-new local.Command(
-  "pickat-immutable-releases",
-  immutableReleasesArgs(pickatRepository),
-);
-
-const tilRepository = new Repository(
-  "til",
-  { ...repositoryArgs, description: "Today I learned", name: "til" },
-  { import: "til" },
-);
-
-new RepositoryVulnerabilityAlerts(
-  "til",
-  { repository: tilRepository.name },
-  { import: "til" },
-);
-
-new local.Command(
-  "til-immutable-releases",
-  immutableReleasesArgs(tilRepository),
-);
+  new local.Command(
+    `${args.name}-immutable-releases`,
+    immutableReleasesArgs(repository),
+  );
+}
