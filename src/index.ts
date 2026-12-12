@@ -34,9 +34,17 @@ const immutableReleasesArgs = (repository: Repository): local.CommandArgs => {
 };
 
 for (const args of [
-  { description: "Oxlint configuration", name: "oxlint-config" },
-  { name: "pickat" },
-  { description: "Today I learned", name: "til" },
+  {
+    description: "Oxlint configuration",
+    name: "oxlint-config",
+  },
+  {
+    name: "pickat",
+  },
+  {
+    description: "Today I learned",
+    name: "til",
+  },
 ]) {
   const repository = new Repository(args.name, { ...repositoryArgs, ...args });
 
