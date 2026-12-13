@@ -42,6 +42,7 @@ for (const args of [
   },
   {
     description: "pick + cat = piccat",
+    homepageUrl: "https://raviqqe.com/piccat/piccat",
     name: "piccat",
   },
   {
