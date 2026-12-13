@@ -67,5 +67,8 @@ for (const args of [
     { deleteBeforeReplace: true },
   );
 
-  new local.Command(`${args.name}-immutable-releases`, immutableReleasesArgs(repository));
+  new local.Command(
+    `${args.name}-immutable-releases`,
+    immutableReleasesArgs(repository),
+  );
 }
