@@ -41,6 +41,7 @@ for (const args of [
   },
   {
     name: "pickat",
+    visibility: "private",
   },
   {
     description: "Today I learned",
