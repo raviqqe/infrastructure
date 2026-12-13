@@ -34,13 +34,12 @@ const immutableReleasesArgs = (repository: Repository): local.CommandArgs => {
   return { create: command("PUT"), delete: command("DELETE") };
 };
 
-for (const { aliases = [], ...args } of [
+for (const args of [
   {
     description: "Oxlint configuration",
     name: "oxlint-config",
   },
   {
-    aliases: ["pickat"],
     description: "pick + cat = piccat",
     name: "piccat",
   },
@@ -49,23 +48,16 @@ for (const { aliases = [], ...args } of [
     name: "til",
   },
 ]) {
-  const repository = new Repository(
-    args.name,
-    { ...repositoryArgs, ...args },
-    { aliases: aliases.map((name) => ({ name })) },
-  );
+  const repository = new Repository(args.name, { ...repositoryArgs, ...args });
 
   new RepositoryVulnerabilityAlerts(
     args.name,
     { repository: repository.name },
-    { aliases: aliases.map((name) => ({ name })), deleteBeforeReplace: true },
+    { deleteBeforeReplace: true },
   );
 
   new local.Command(
     `${args.name}-immutable-releases`,
     immutableReleasesArgs(repository),
-    {
-      aliases: aliases.map((name) => ({ name: `${name}-immutable-releases` })),
-    },
   );
 }
