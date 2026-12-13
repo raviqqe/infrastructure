@@ -40,6 +40,7 @@ for (const args of [
     name: "oxlint-config",
   },
   {
+    description: "pick + at = pickat",
     name: "pickat",
     visibility: "private",
   },
