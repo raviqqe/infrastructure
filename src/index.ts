@@ -2,6 +2,7 @@ import { local } from "@pulumi/command";
 import {
   Repository,
   type RepositoryArgs,
+  RepositoryRuleset,
   RepositoryVulnerabilityAlerts,
 } from "@pulumi/github";
 import { interpolate } from "@pulumi/pulumi";
@@ -49,6 +50,15 @@ for (const args of [
   },
 ]) {
   const repository = new Repository(args.name, { ...repositoryArgs, ...args });
+
+  new RepositoryRuleset(`${args.name}-signed-commits`, {
+    conditions: { refName: { excludes: [], includes: ["~ALL"] } },
+    enforcement: "active",
+    name: "signed-commits",
+    repository: repository.name,
+    rules: { requiredSignatures: true },
+    target: "branch",
+  });
 
   new RepositoryVulnerabilityAlerts(
     args.name,
