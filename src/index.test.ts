@@ -31,10 +31,10 @@ it("requires signed commits on every branch of every repository", async () => {
 
   assert.ok(repositories.length > 0);
   for (const repository of repositories) {
-    assert.deepEqual(rulesets.get(`${repository}-signed-commits`), {
+    assert.deepEqual(rulesets.get(`${repository}-commit-sign`), {
       conditions: { refName: { excludes: [], includes: ["~ALL"] } },
       enforcement: "active",
-      name: "signed-commits",
+      name: "commit-sign",
       repository,
       rules: { requiredSignatures: true },
       target: "branch",
