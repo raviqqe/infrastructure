@@ -4,13 +4,18 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/dependabot.yaml': []
-    '.github/workflows/test.yaml':
+    '.github/workflows/lint.yaml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
         - 'hashicorp/setup-terraform@v4.0.1'
         - 'pnpm/action-setup@v6.1.1'
         - 'raviqqe/markdown-link-check@v1.0.5'
         - 'streetsidesoftware/cspell-action@v9.3.0'
+    '.github/workflows/test.yaml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-node@v7.2.0'
+        - 'hashicorp/setup-terraform@v4.0.1'
+        - 'pnpm/action-setup@v6.1.1'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
