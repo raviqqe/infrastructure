@@ -208,8 +208,8 @@ importers:
         specifier: ^26.6.11
         version: 26.6.11
       pulumi:
-        specifier: ^3.279.0
-        version: 3.279.0
+        specifier: ^3.280.0
+        version: 3.280.0
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -747,8 +747,8 @@ packages:
     resolution: {integrity: sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==}
     engines: {node: '>=12.0.0'}
 
-  pulumi@3.279.0:
-    resolution: {integrity: sha512-lHuLLNO7y6BWXNuf8HMZardHBEWSPJR6l/14yhCVySBFGrHepC2KVXLucS6NLj4bQrVK+cZqb5B0wt776m6FDg==}
+  pulumi@3.280.0:
+    resolution: {integrity: sha512-S4jheiwCiv7LUpgxD8iwzhjDW1x0l2VOuaLUk+ozcYOCDl3M91sBK8RALH1DXUzzV1CAmuQEED/8JdvVFmgdug==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -1314,7 +1314,7 @@ snapshots:
       '@types/node': 26.6.11
       long: 5.3.2
 
-  pulumi@3.279.0: {}
+  pulumi@3.280.0: {}
 
   require-directory@2.1.1: {}
 
