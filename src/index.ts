@@ -52,10 +52,10 @@ for (const args of [
 ]) {
   const repository = new Repository(args.name, { ...repositoryArgs, ...args });
 
-  new RepositoryRuleset(`${args.name}-signed-commits`, {
+  new RepositoryRuleset(`${args.name}-commit-sign`, {
     conditions: { refName: { excludes: [], includes: ["~ALL"] } },
     enforcement: "active",
-    name: "signed-commits",
+    name: "commit-sign",
     repository: repository.name,
     rules: { requiredSignatures: true },
     target: "branch",
@@ -67,8 +67,5 @@ for (const args of [
     { deleteBeforeReplace: true },
   );
 
-  new local.Command(
-    `${args.name}-immutable-releases`,
-    immutableReleasesArgs(repository),
-  );
+  new local.Command(`${args.name}-immutable-releases`, immutableReleasesArgs(repository));
 }
