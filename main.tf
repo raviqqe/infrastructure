@@ -48,7 +48,7 @@ provider "github" {}
 module "terraform_oidc" {
   source = "./modules/terraform_oidc"
 
-  organization = "raviqqe"
+  organization = "raviqqe-org"
   project      = "main"
   workspace    = "main"
 }

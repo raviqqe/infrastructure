@@ -53,7 +53,7 @@ resource "github_repository_pages" "repository" {
 module "terraform_oidc" {
   source = "../modules/terraform_oidc"
 
-  organization = "raviqqe"
+  organization = "raviqqe-org"
   project      = "onerpc"
   workspace    = "onerpc"
 }
