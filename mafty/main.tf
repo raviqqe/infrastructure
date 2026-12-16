@@ -1,6 +1,4 @@
 terraform {
-  required_version = "~> 1.17"
-
   cloud {
     hostname     = "tf.pulumi.com"
     organization = "raviqqe-org"
