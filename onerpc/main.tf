@@ -25,7 +25,9 @@ provider "aws" {
   region = "us-west-2"
 }
 
-provider "github" {}
+provider "github" {
+  owner = "raviqqe"
+}
 
 module "repository" {
   source = "../modules/github_repository"

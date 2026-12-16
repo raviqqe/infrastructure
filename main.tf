@@ -41,7 +41,9 @@ provider "google" {
   zone    = "us-west1-b"
 }
 
-provider "github" {}
+provider "github" {
+  owner = "raviqqe"
+}
 
 module "terraform_oidc" {
   source = "./modules/terraform_oidc"
