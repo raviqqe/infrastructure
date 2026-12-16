@@ -31,9 +31,10 @@ provider "github" {}
 module "repository" {
   source = "../modules/github_repository"
 
-  name    = "mafty"
-  topics  = []
-  private = true
+  name            = "mafty"
+  topics          = []
+  private         = true
+  has_discussions = true
 }
 
 resource "github_repository_pages" "repository" {
