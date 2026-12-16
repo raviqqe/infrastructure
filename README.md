@@ -5,11 +5,12 @@
 
 My infrastructure configuration in Terraform and Pulumi
 
-## GitHub token
+## GitHub App
 
-- Permissions
-  - `admin:public_key`
-  - `repo`
+- Repository permissions
+  - Administration: read and write
+  - Environments: read and write
+  - Pages: read and write
 
 ## License
 
