@@ -52,8 +52,6 @@ module "terraform_oidc" {
   source = "../modules/terraform_oidc"
 
   organization = "raviqqe-org"
-  project      = "onerpc"
-  workspace    = "onerpc"
 }
 
 module "github_oidc" {
