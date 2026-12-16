@@ -1,11 +1,10 @@
 terraform {
-  required_version = "~> 1.17"
-
   cloud {
-    organization = "raviqqe"
+    hostname     = "tf.pulumi.com"
+    organization = "raviqqe-org"
 
     workspaces {
-      name = "main"
+      name = "terraform_main"
     }
   }
 
@@ -17,7 +16,7 @@ terraform {
 
     github = {
       source  = "integrations/github"
-      version = "~> 6.13"
+      version = "6.13.0"
     }
 
     google = {
