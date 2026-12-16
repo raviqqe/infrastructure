@@ -21,3 +21,8 @@ variable "private" {
   type    = bool
   default = true
 }
+
+variable "has_discussions" {
+  type    = bool
+  default = false
+}
