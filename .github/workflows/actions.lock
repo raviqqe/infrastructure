@@ -7,14 +7,14 @@ workflows:
     '.github/workflows/lint.yaml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
-        - 'hashicorp/setup-terraform@v4.0.1'
+        - 'opentofu/setup-opentofu@v2.0.2'
         - 'pnpm/action-setup@v6.1.1'
         - 'raviqqe/markdown-link-check@v1.0.5'
         - 'streetsidesoftware/cspell-action@v10.0.0'
     '.github/workflows/test.yaml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
-        - 'hashicorp/setup-terraform@v4.0.1'
+        - 'opentofu/setup-opentofu@v2.0.2'
         - 'pnpm/action-setup@v6.1.1'
 dependencies:
     'actions/checkout@v7.0.1':
@@ -27,16 +27,16 @@ dependencies:
         commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
-    'hashicorp/setup-terraform@v4.0.1':
-        ref: 'v4.0.1'
-        commit: 'sha1-dfe3c3f87815947d99a8997f908cb6525fc44e9e'
-        owner_id: 761456
-        repo_id: 258271226
     'lycheeverse/lychee-action@8646ba30535128ac92d33dfc9133794bfdd9b411':
         ref: 'v2.8.0'
         commit: 'sha1-8646ba30535128ac92d33dfc9133794bfdd9b411'
         owner_id: 74027027
         repo_id: 320929718
+    'opentofu/setup-opentofu@v2.0.2':
+        ref: 'v2.0.2'
+        commit: 'sha1-a1320f892987e89d278cc92dc5adc984fb93aca4'
+        owner_id: 142061836
+        repo_id: 696284666
     'pnpm/action-setup@v6.1.1':
         ref: 'v6.1.1'
         commit: 'sha1-73e46992e05b19abd31f2f3c20e0e7370d762115'
