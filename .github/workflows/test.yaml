@@ -7,17 +7,19 @@ on:
 permissions:
   contents: read
 jobs:
-  terraform_test:
+  opentofu_test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: hashicorp/setup-terraform@v4.0.1
-      - run: terraform init -backend=false
-      - run: terraform validate
-      - run: terraform -chdir=onerpc init -backend=false
-      - run: terraform -chdir=onerpc validate
-      - run: terraform -chdir=mafty init -backend=false
-      - run: terraform -chdir=mafty validate
+      - uses: opentofu/setup-opentofu@v2.0.2
+        with:
+          tofu_version: 1.11.x
+      - run: tofu init -backend=false
+      - run: tofu validate
+      - run: tofu -chdir=onerpc init -backend=false
+      - run: tofu -chdir=onerpc validate
+      - run: tofu -chdir=mafty init -backend=false
+      - run: tofu -chdir=mafty validate
   pulumi_test:
     runs-on: ubuntu-latest
     steps:
@@ -27,7 +29,7 @@ jobs:
       - run: pnpm test
   test:
     needs:
-      - terraform_test
+      - opentofu_test
       - pulumi_test
     if: always()
     runs-on: ubuntu-latest
