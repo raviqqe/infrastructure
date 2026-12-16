@@ -10,7 +10,7 @@ terraform {
 
   required_providers {
     aws = {
-      source  = "aws"
+      source  = "hashicorp/aws"
       version = "~> 6.58"
     }
 
@@ -20,8 +20,8 @@ terraform {
     }
 
     google = {
-      source  = "google"
-      version = "~> 7.43"
+      source  = "hashicorp/google"
+      version = "~> 8.12"
     }
   }
 }
