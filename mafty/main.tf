@@ -45,8 +45,6 @@ module "terraform_oidc" {
   source = "../modules/terraform_oidc"
 
   organization = "raviqqe-org"
-  project      = "mafty"
-  workspace    = "mafty"
 }
 
 module "github_oidc" {
