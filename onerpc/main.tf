@@ -2,10 +2,11 @@ terraform {
   required_version = "~> 1.17"
 
   cloud {
-    organization = "raviqqe"
+    hostname     = "tf.pulumi.com"
+    organization = "raviqqe-org"
 
     workspaces {
-      name = "onerpc"
+      name = "terraform_onerpc"
     }
   }
 
