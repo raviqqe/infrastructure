@@ -6,7 +6,7 @@
   "main": "src/index.ts",
   "scripts": {
     "build": "tsc",
-    "lint": "biome ci",
+    "lint": "biome ci --error-on-warnings",
     "test": "node --test"
   },
   "dependencies": {
