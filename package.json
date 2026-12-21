@@ -19,7 +19,7 @@
     "@raviqqe/biome-config": "^2.0.29",
     "@raviqqe/tsconfig": "^3.0.5",
     "@types/node": "^26.6.12",
-    "pulumi": "^3.280.0",
+    "pulumi": "^3.281.0",
     "typescript": "^7.0.2"
   },
   "engines": {
