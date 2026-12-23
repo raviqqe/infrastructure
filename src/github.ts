@@ -160,7 +160,7 @@ export class GithubRepository extends ComponentResource {
         environment: "release",
         repository: this.repository.name,
       },
-      { parent: this },
+      { import: importId && `${importId}:release`, parent: this },
     );
 
     new RepositoryEnvironmentDeploymentPolicy(
