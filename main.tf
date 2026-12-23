@@ -14,11 +14,6 @@ terraform {
       version = "~> 6.58"
     }
 
-    github = {
-      source  = "integrations/github"
-      version = "6.13.0"
-    }
-
     google = {
       source  = "hashicorp/google"
       version = "~> 8.12"
@@ -39,10 +34,6 @@ provider "google" {
   project = "dev-server-199623"
   region  = "us-west1"
   zone    = "us-west1-b"
-}
-
-provider "github" {
-  owner = "raviqqe"
 }
 
 module "terraform_oidc" {

@@ -13,7 +13,6 @@ if (stack === "main") {
   new GithubRepository("englia", {
     description: "English dictionary for English learners",
     homepageUrl: "https://englia.app/",
-    import: "englia",
     pages: { buildType: "workflow" },
   });
 
