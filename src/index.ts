@@ -1,7 +1,11 @@
+import { getCallerIdentity, iam, Provider } from "@pulumi/aws";
 import { local } from "@pulumi/command";
 import {
+  ActionsEnvironmentSecret,
+  getUser,
   Repository,
   type RepositoryArgs,
+  RepositoryPages,
   RepositoryRuleset,
   RepositoryVulnerabilityAlerts,
 } from "@pulumi/github";
@@ -35,7 +39,16 @@ const immutableReleasesArgs = (repository: Repository): local.CommandArgs => {
   return { create: command("PUT"), delete: command("DELETE") };
 };
 
-for (const args of [
+for (const { aws, import: id, pages, ...args } of [
+  {
+    aws: { region: "us-west-2" },
+    description: "The router-less serverless RPC framework for TypeScript",
+    homepageUrl: "https://raviqqe.github.io/onerpc",
+    import: "onerpc",
+    name: "onerpc",
+    pages: { buildType: "workflow" },
+    topics: ["aws-lambda", "edge-computing", "nextjs", "rpc", "typescript"],
+  },
   {
     description: "Oxlint configuration",
     name: "oxlint-config",
@@ -50,7 +63,11 @@ for (const args of [
     name: "til",
   },
 ]) {
-  const repository = new Repository(args.name, { ...repositoryArgs, ...args });
+  const repository = new Repository(
+    args.name,
+    { ...repositoryArgs, ...args },
+    { import: id },
+  );
 
   new RepositoryRuleset(`${args.name}-commit-sign`, {
     conditions: { refName: { excludes: [], includes: ["~ALL"] } },
@@ -64,11 +81,133 @@ for (const args of [
   new RepositoryVulnerabilityAlerts(
     args.name,
     { repository: repository.name },
-    { deleteBeforeReplace: true },
+    { deleteBeforeReplace: true, import: id },
   );
 
   new local.Command(
     `${args.name}-immutable-releases`,
     immutableReleasesArgs(repository),
   );
+
+  if (pages) {
+    new RepositoryPages(
+      args.name,
+      { ...pages, repository: repository.name },
+      { import: id },
+    );
+  }
+
+  if (aws) {
+    const provider = new Provider(args.name, aws);
+    const { accountId } = await getCallerIdentity({}, { provider });
+    const owner = await getUser({ username: "raviqqe" });
+
+    new iam.OpenIdConnectProvider(
+      `${args.name}-pulumi`,
+      {
+        clientIdLists: ["aws:raviqqe-org"],
+        url: "https://api.pulumi.com/oidc",
+      },
+      {
+        import: `arn:aws:iam::${accountId}:oidc-provider/api.pulumi.com/oidc`,
+        protect: true,
+        provider,
+      },
+    );
+
+    const oidcProvider = new iam.OpenIdConnectProvider(
+      `${args.name}-github`,
+      {
+        clientIdLists: ["sts.amazonaws.com"],
+        thumbprintLists: ["1b511abead59c6ce207077c0bf0e0043b1382612"],
+        url: "https://token.actions.githubusercontent.com",
+      },
+      {
+        import: `arn:aws:iam::${accountId}:oidc-provider/token.actions.githubusercontent.com`,
+        provider,
+      },
+    );
+
+    const policy = new iam.Policy(
+      `${args.name}-cdk`,
+      {
+        name: "cdk",
+        policy: iam.getPolicyDocumentOutput(
+          {
+            statements: [
+              {
+                actions: ["sts:AssumeRole"],
+                resources: [
+                  "deploy",
+                  "file-publishing",
+                  "image-publishing",
+                  "lookup",
+                ].map(
+                  (name) =>
+                    `arn:aws:iam::${accountId}:role/cdk-hnb659fds-${name}-role-${accountId}-${aws.region}`,
+                ),
+              },
+            ],
+          },
+          { provider },
+        ).json,
+      },
+      { import: `arn:aws:iam::${accountId}:policy/cdk`, provider },
+    );
+
+    const role = new iam.Role(
+      `${args.name}-cdk`,
+      {
+        assumeRolePolicy: iam.getPolicyDocumentOutput(
+          {
+            statements: [
+              {
+                actions: ["sts:AssumeRoleWithWebIdentity"],
+                conditions: [
+                  {
+                    test: "StringEquals",
+                    values: ["sts.amazonaws.com"],
+                    variable: "token.actions.githubusercontent.com:aud",
+                  },
+                  {
+                    test: "StringEquals",
+                    values: [
+                      interpolate`repo:${owner.login}@${owner.id}/${repository.name}@${repository.repoId}:environment:release`,
+                    ],
+                    variable: "token.actions.githubusercontent.com:sub",
+                  },
+                ],
+                principals: [
+                  { identifiers: [oidcProvider.arn], type: "Federated" },
+                ],
+              },
+            ],
+          },
+          { provider },
+        ).json,
+        name: "cdk",
+      },
+      { import: "cdk", provider },
+    );
+
+    new iam.RolePolicyAttachment(
+      `${args.name}-cdk`,
+      { policyArn: policy.arn, role: role.name },
+      { import: `cdk/arn:aws:iam::${accountId}:policy/cdk`, provider },
+    );
+
+    new ActionsEnvironmentSecret(`${args.name}-aws-account-id`, {
+      environment: "release",
+      repository: repository.name,
+      secretName: "aws_account_id",
+      value: accountId,
+    });
+
+    new ActionsEnvironmentSecret(`${args.name}-aws-role`, {
+      environment: "release",
+      repository: repository.name,
+      secretName: "aws_role",
+      value: role.arn,
+    });
+  }
 }
