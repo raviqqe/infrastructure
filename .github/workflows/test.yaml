@@ -16,8 +16,6 @@ jobs:
           tofu_version: 1.11.x
       - run: tofu init -backend=false
       - run: tofu validate
-      - run: tofu -chdir=mafty init -backend=false
-      - run: tofu -chdir=mafty validate
   pulumi_test:
     runs-on: ubuntu-latest
     steps:

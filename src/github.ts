@@ -66,14 +66,10 @@ export class GithubRepository extends ComponentResource {
   constructor(
     name: string,
     {
-      import: importId,
       pages,
-      releasePolicyImport,
       ...args
     }: Omit<RepositoryArgs, "name" | "pages"> & {
-      import?: string;
       pages?: Omit<RepositoryPagesArgs, "repository">;
-      releasePolicyImport?: string;
     },
     options?: ComponentResourceOptions,
   ) {
@@ -93,7 +89,7 @@ export class GithubRepository extends ComponentResource {
         ...args,
         name,
       },
-      { import: importId, parent: this, protect: true },
+      { parent: this, protect: true },
     );
 
     new RepositoryRuleset(
@@ -112,7 +108,7 @@ export class GithubRepository extends ComponentResource {
     const vulnerabilityAlerts = new RepositoryVulnerabilityAlerts(
       name,
       { repository: this.repository.name },
-      { deleteBeforeReplace: true, import: importId, parent: this },
+      { deleteBeforeReplace: true, parent: this },
     );
 
     new RepositoryDependabotSecurityUpdates(
@@ -175,7 +171,7 @@ export class GithubRepository extends ComponentResource {
         environment: "release",
         repository: this.repository.name,
       },
-      { import: importId && `${importId}:release`, parent: this },
+      { parent: this },
     );
 
     new RepositoryEnvironmentDeploymentPolicy(
@@ -185,14 +181,14 @@ export class GithubRepository extends ComponentResource {
         environment: this.releaseEnvironment.environment,
         repository: this.repository.name,
       },
-      { import: releasePolicyImport, parent: this },
+      { parent: this },
     );
 
     if (pages) {
       new RepositoryPages(
         name,
         { ...pages, repository: this.repository.name },
-        { deleteBeforeReplace: true, import: importId, parent: this },
+        { deleteBeforeReplace: true, parent: this },
       );
     }
 
