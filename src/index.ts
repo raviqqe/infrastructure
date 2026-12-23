@@ -24,32 +24,28 @@ if (stack === "main") {
 
   new GithubRepository("monza-editor", {
     description: "The textarea element with syntax highlight",
-    hasReleaseEnvironment: true,
     homepageUrl: "https://raviqqe.com/monza-editor/",
     import: "monza-editor",
     pages: { buildType: "workflow" },
     topics: ["editor", "javascript", "lightweight", "typescript"],
-  });
+  }).createReleaseEnvironment();
 
   new GithubRepository("muffet", {
     description: "Fast website link checker in Go",
-    hasReleaseEnvironment: true,
     homepageUrl: "https://raviqqe.com/muffet",
     import: "muffet",
     pages: { buildType: "workflow" },
     topics: ["golang", "linter", "website"],
-  });
+  }).createReleaseEnvironment();
 
   new GithubRepository("oxlint-config", {
     description: "Oxlint configuration",
-    hasReleaseEnvironment: true,
-  });
+  }).createReleaseEnvironment();
 
   new GithubRepository("piccat", {
     description: "pick + cat = piccat",
-    hasReleaseEnvironment: true,
     homepageUrl: "https://raviqqe.com/piccat/piccat",
-  });
+  }).createReleaseEnvironment();
 
   new GithubRepository("rnm", {
     description:
@@ -59,21 +55,25 @@ if (stack === "main") {
 
   new GithubRepository("til", { description: "Today I learned" });
 } else if (stack === "mafty") {
-  const { releaseEnvironment, repository } = new GithubRepository("mafty", {
-    hasReleaseEnvironment: true,
+  const component = new GithubRepository("mafty", {
     pages: { buildType: "workflow" },
     visibility: "private",
   });
 
-  new AwsAccount("mafty", { releaseEnvironment, repository });
+  new AwsAccount("mafty", {
+    releaseEnvironment: component.createReleaseEnvironment(),
+    repository: component.repository,
+  });
 } else if (stack === "onerpc") {
-  const { releaseEnvironment, repository } = new GithubRepository("onerpc", {
+  const component = new GithubRepository("onerpc", {
     description: "The router-less serverless RPC framework for TypeScript",
-    hasReleaseEnvironment: true,
     homepageUrl: "https://raviqqe.github.io/onerpc",
     pages: { buildType: "workflow" },
     topics: ["aws-lambda", "edge-computing", "nextjs", "rpc", "typescript"],
   });
 
-  new AwsAccount("onerpc", { releaseEnvironment, repository });
+  new AwsAccount("onerpc", {
+    releaseEnvironment: component.createReleaseEnvironment(),
+    repository: component.repository,
+  });
 }
