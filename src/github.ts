@@ -66,9 +66,11 @@ export class GithubRepository extends ComponentResource {
   constructor(
     name: string,
     {
+      import: importId,
       pages,
       ...args
     }: Omit<RepositoryArgs, "name" | "pages"> & {
+      import?: string;
       pages?: Omit<RepositoryPagesArgs, "repository">;
     },
     options?: ComponentResourceOptions,
@@ -89,7 +91,7 @@ export class GithubRepository extends ComponentResource {
         ...args,
         name,
       },
-      { parent: this, protect: true },
+      { import: importId, parent: this, protect: true },
     );
 
     new RepositoryRuleset(
@@ -108,7 +110,7 @@ export class GithubRepository extends ComponentResource {
     const vulnerabilityAlerts = new RepositoryVulnerabilityAlerts(
       name,
       { repository: this.repository.name },
-      { deleteBeforeReplace: true, parent: this },
+      { deleteBeforeReplace: true, import: importId, parent: this },
     );
 
     new RepositoryDependabotSecurityUpdates(
@@ -171,7 +173,7 @@ export class GithubRepository extends ComponentResource {
         environment: "release",
         repository: this.repository.name,
       },
-      { parent: this },
+      { import: importId && `${importId}:release`, parent: this },
     );
 
     new RepositoryEnvironmentDeploymentPolicy(
@@ -188,7 +190,7 @@ export class GithubRepository extends ComponentResource {
       new RepositoryPages(
         name,
         { ...pages, repository: this.repository.name },
-        { deleteBeforeReplace: true, parent: this },
+        { deleteBeforeReplace: true, import: importId, parent: this },
       );
     }
 
