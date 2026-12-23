@@ -1,17 +1,10 @@
-import { createGithubRepository } from "./github.ts";
+import { GithubRepository } from "./github.ts";
 
-createGithubRepository({
-  description: "Oxlint configuration",
-  name: "oxlint-config",
-});
+new GithubRepository("oxlint-config", { description: "Oxlint configuration" });
 
-createGithubRepository({
+new GithubRepository("piccat", {
   description: "pick + cat = piccat",
   homepageUrl: "https://raviqqe.com/piccat/piccat",
-  name: "piccat",
 });
 
-createGithubRepository({
-  description: "Today I learned",
-  name: "til",
-});
+new GithubRepository("til", { description: "Today I learned" });

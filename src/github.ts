@@ -5,7 +5,12 @@ import {
   RepositoryRuleset,
   RepositoryVulnerabilityAlerts,
 } from "@pulumi/github";
-import { interpolate } from "@pulumi/pulumi";
+import {
+  ComponentResource,
+  type ComponentResourceOptions,
+  interpolate,
+  rootStackResource,
+} from "@pulumi/pulumi";
 
 const repositoryArgs: RepositoryArgs = {
   allowAutoMerge: true,
@@ -35,28 +40,50 @@ const immutableReleasesArgs = (repository: Repository): local.CommandArgs => {
   return { create: command("PUT"), delete: command("DELETE") };
 };
 
-export const createGithubRepository = (
-  args: RepositoryArgs & { name: string },
-): void => {
-  const repository = new Repository(args.name, { ...repositoryArgs, ...args });
+export class GithubRepository extends ComponentResource {
+  constructor(
+    name: string,
+    args: Omit<RepositoryArgs, "name">,
+    options?: ComponentResourceOptions,
+  ) {
+    super("infrastructure:github:Repository", name, args, options);
 
-  new RepositoryRuleset(`${args.name}-commit-sign`, {
-    conditions: { refName: { excludes: [], includes: ["~ALL"] } },
-    enforcement: "active",
-    name: "commit-sign",
-    repository: repository.name,
-    rules: { requiredSignatures: true },
-    target: "branch",
-  });
+    const childOptions = {
+      aliases: [{ parent: rootStackResource }],
+      parent: this,
+    };
 
-  new RepositoryVulnerabilityAlerts(
-    args.name,
-    { repository: repository.name },
-    { deleteBeforeReplace: true },
-  );
+    const repository = new Repository(
+      name,
+      { ...repositoryArgs, ...args, name },
+      childOptions,
+    );
 
-  new local.Command(
-    `${args.name}-immutable-releases`,
-    immutableReleasesArgs(repository),
-  );
-};
+    new RepositoryRuleset(
+      `${name}-commit-sign`,
+      {
+        conditions: { refName: { excludes: [], includes: ["~ALL"] } },
+        enforcement: "active",
+        name: "commit-sign",
+        repository: repository.name,
+        rules: { requiredSignatures: true },
+        target: "branch",
+      },
+      childOptions,
+    );
+
+    new RepositoryVulnerabilityAlerts(
+      name,
+      { repository: repository.name },
+      { ...childOptions, deleteBeforeReplace: true },
+    );
+
+    new local.Command(
+      `${name}-immutable-releases`,
+      immutableReleasesArgs(repository),
+      childOptions,
+    );
+
+    this.registerOutputs();
+  }
+}
