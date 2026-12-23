@@ -2,20 +2,17 @@ import { Provider } from "@pulumi/aws";
 import { AwsAccount } from "./aws.ts";
 import { GithubRepository } from "./github.ts";
 
-const onerpc = new GithubRepository("onerpc", {
-  description: "The router-less serverless RPC framework for TypeScript",
-  homepageUrl: "https://raviqqe.github.io/onerpc",
-  pages: { buildType: "workflow" },
-  topics: ["aws-lambda", "edge-computing", "nextjs", "rpc", "typescript"],
-});
+{
+  const { repository } = new GithubRepository("onerpc", {
+    description: "The router-less serverless RPC framework for TypeScript",
+    homepageUrl: "https://raviqqe.github.io/onerpc",
+    pages: { buildType: "workflow" },
+    topics: ["aws-lambda", "edge-computing", "nextjs", "rpc", "typescript"],
+  });
+  const provider = new Provider("onerpc", { region: "us-west-2" });
 
-const onerpcProvider = new Provider("onerpc", { region: "us-west-2" });
-
-new AwsAccount(
-  "onerpc",
-  { repository: onerpc.repository },
-  { provider: onerpcProvider },
-);
+  new AwsAccount("onerpc", { repository }, { provider });
+}
 
 new GithubRepository("oxlint-config", { description: "Oxlint configuration" });
 
