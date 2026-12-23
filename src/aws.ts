@@ -9,6 +9,7 @@ import {
   type ComponentResourceOptions,
   interpolate,
 } from "@pulumi/pulumi";
+import { releaseEnvironmentName } from "./github.ts";
 
 export class AwsAccount extends ComponentResource {
   constructor(name: string, options?: ComponentResourceOptions) {
@@ -82,7 +83,7 @@ export class AwsAccount extends ComponentResource {
                   {
                     test: "StringEquals",
                     values: [
-                      interpolate`repo:${owner.login}@${owner.id}/${repository.name}@${repository.repoId}:environment:release`,
+                      interpolate`repo:${owner.login}@${owner.id}/${repository.name}@${repository.repoId}:environment:${releaseEnvironmentName}`,
                     ],
                     variable: "token.actions.githubusercontent.com:sub",
                   },
@@ -109,7 +110,7 @@ export class AwsAccount extends ComponentResource {
     new ActionsEnvironmentSecret(
       `${name}-aws-account-id`,
       {
-        environment: "release",
+        environment: releaseEnvironmentName,
         repository: repository.name,
         secretName: "aws_account_id",
         value: accountId,
@@ -120,7 +121,7 @@ export class AwsAccount extends ComponentResource {
     new ActionsEnvironmentSecret(
       `${name}-aws-role`,
       {
-        environment: "release",
+        environment: releaseEnvironmentName,
         repository: repository.name,
         secretName: "aws_role",
         value: role.arn,

@@ -18,6 +18,8 @@ import {
   interpolate,
 } from "@pulumi/pulumi";
 
+export const releaseEnvironmentName = "release";
+
 const repositoryArgs: RepositoryArgs = {
   allowAutoMerge: true,
   allowMergeCommit: false,
@@ -131,7 +133,7 @@ export class GithubRepository extends ComponentResource {
           customBranchPolicies: true,
           protectedBranches: false,
         },
-        environment: "release",
+        environment: releaseEnvironmentName,
         repository: repository.name,
       },
       { parent: this },
