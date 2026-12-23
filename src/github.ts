@@ -47,9 +47,11 @@ const apiCommand = (
 ) =>
   interpolate`curl --fail-with-body --silent --show-error --request ${method} --header "Authorization: Bearer $GH_TOKEN" ${body ? `--data '${JSON.stringify(body)}' ` : ""}https://api.github.com/repos/${repository.fullName}/${path}`;
 
-const immutableReleasesArgs = (repository: Repository): local.CommandArgs => {
-  const command = (method: string) =>
-    apiCommand(repository, method, "immutable-releases");
+const toggleArgs = (
+  repository: Repository,
+  path: string,
+): local.CommandArgs => {
+  const command = (method: string) => apiCommand(repository, method, path);
 
   return { create: command("PUT"), delete: command("DELETE") };
 };
@@ -134,7 +136,13 @@ export class GithubRepository extends ComponentResource {
 
     new local.Command(
       `${name}-immutable-releases`,
-      immutableReleasesArgs(this.repository),
+      toggleArgs(this.repository, "immutable-releases"),
+      { parent: this },
+    );
+
+    new local.Command(
+      `${name}-private-vulnerability-reporting`,
+      toggleArgs(this.repository, "private-vulnerability-reporting"),
       { parent: this },
     );
 
