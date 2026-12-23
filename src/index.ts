@@ -6,6 +6,14 @@ import { GithubRepository } from "./github.ts";
 const stack = getStack();
 
 if (stack === "main") {
+  new GithubRepository("muffet", {
+    description: "Fast website link checker in Go",
+    homepageUrl: "https://raviqqe.com/muffet",
+    import: "muffet",
+    pages: { buildType: "workflow" },
+    topics: ["golang", "linter", "website"],
+  });
+
   new GithubRepository("oxlint-config", {
     description: "Oxlint configuration",
   });
