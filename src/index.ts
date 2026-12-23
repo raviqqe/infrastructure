@@ -13,10 +13,12 @@ if (stack === "main") {
   });
 
   new GithubRepository("oxlint-config", {
+    codeScanning: true,
     description: "Oxlint configuration",
   });
 
   new GithubRepository("piccat", {
+    codeScanning: true,
     description: "pick + cat = piccat",
     homepageUrl: "https://raviqqe.com/piccat/piccat",
   });
