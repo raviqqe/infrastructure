@@ -62,6 +62,16 @@ it("creates no AWS resources in the main stack", async () => {
   );
 });
 
+it("keeps the mafty repository private without secret scanning", async () => {
+  const repository = (await renderStack("main")).find(
+    ({ name, type }) =>
+      type === "github:index/repository:Repository" && name === "mafty",
+  );
+
+  assert.equal(repository?.inputs.visibility, "private");
+  assert.equal(repository?.inputs.securityAndAnalysis, undefined);
+});
+
 it("creates only the AWS account of a repository named after a stack", async () => {
   const resources = await renderStack("foo");
 
