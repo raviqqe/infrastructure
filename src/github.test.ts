@@ -131,23 +131,6 @@ it("restricts default workflow permissions", async () => {
   );
 });
 
-it("enables GitHub Pages of a repository", async () => {
-  const { component, resources } = await renderRepository({
-    pages: { buildType: "workflow" },
-  });
-
-  assert.partialDeepStrictEqual(
-    resources.find(
-      ({ type }) => type === "github:index/repositoryPages:RepositoryPages",
-    ),
-    {
-      name: "foo",
-      opts: { deleteBeforeReplace: true, parent: component },
-      props: { buildType: "workflow" },
-    },
-  );
-});
-
 it("allows only the main branch to deploy to the release environment", async () => {
   const { component, resources } = await renderRepository({});
 
@@ -181,6 +164,23 @@ it("allows only the main branch to deploy to the release environment", async () 
         branchPattern: "main",
         environment: component.releaseEnvironment.environment,
       },
+    },
+  );
+});
+
+it("enables GitHub Pages of a repository", async () => {
+  const { component, resources } = await renderRepository({
+    pages: { buildType: "workflow" },
+  });
+
+  assert.partialDeepStrictEqual(
+    resources.find(
+      ({ type }) => type === "github:index/repositoryPages:RepositoryPages",
+    ),
+    {
+      name: "foo",
+      opts: { deleteBeforeReplace: true, parent: component },
+      props: { buildType: "workflow" },
     },
   );
 });

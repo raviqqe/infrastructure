@@ -125,14 +125,6 @@ export class GithubRepository extends ComponentResource {
       { parent: this },
     );
 
-    if (pages) {
-      new RepositoryPages(
-        name,
-        { ...pages, repository: this.repository.name },
-        { deleteBeforeReplace: true, parent: this },
-      );
-    }
-
     this.releaseEnvironment = new RepositoryEnvironment(
       `${name}-release`,
       {
@@ -155,6 +147,14 @@ export class GithubRepository extends ComponentResource {
       },
       { import: releasePolicyImport, parent: this },
     );
+
+    if (pages) {
+      new RepositoryPages(
+        name,
+        { ...pages, repository: this.repository.name },
+        { deleteBeforeReplace: true, parent: this },
+      );
+    }
 
     this.registerOutputs();
   }

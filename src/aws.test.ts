@@ -44,7 +44,7 @@ before(async () => {
 
   const repository = new Repository("foo", { name: "foo" });
   const releaseEnvironment = new RepositoryEnvironment("foo", {
-    environment: "foo",
+    environment: "bar",
     repository: repository.name,
   });
   const provider = new Provider("foo", { region: "us-west-2" });
@@ -114,8 +114,8 @@ it("stores secrets in the given environment", () => {
       )
       .map(({ inputs, name }) => [name, inputs.environment]),
     [
-      ["foo-aws-account-id", "foo"],
-      ["foo-aws-role", "foo"],
+      ["foo-aws-account-id", "bar"],
+      ["foo-aws-role", "bar"],
     ],
   );
 });
