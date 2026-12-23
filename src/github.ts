@@ -59,16 +59,23 @@ const codeScanningArgs = (repository: Repository): local.CommandArgs => {
   return { create: command("configured"), delete: command("not-configured") };
 };
 
-export class GithubRepository extends ComponentResource {
+export class GithubRepository<
+  HasReleaseEnvironment extends boolean = false,
+> extends ComponentResource {
+  readonly releaseEnvironment: HasReleaseEnvironment extends true
+    ? RepositoryEnvironment
+    : undefined;
   readonly repository: Repository;
 
   constructor(
     name: string,
     {
+      hasReleaseEnvironment,
       import: importId,
       pages,
       ...args
     }: Omit<RepositoryArgs, "name" | "pages"> & {
+      hasReleaseEnvironment?: HasReleaseEnvironment;
       import?: string;
       pages?: Omit<RepositoryPagesArgs, "repository">;
     },
@@ -162,6 +169,35 @@ export class GithubRepository extends ComponentResource {
       );
     }
 
+    const releaseEnvironment = hasReleaseEnvironment
+      ? new RepositoryEnvironment(
+          `${name}-release`,
+          {
+            deploymentBranchPolicy: {
+              customBranchPolicies: true,
+              protectedBranches: false,
+            },
+            environment: "release",
+            repository: this.repository.name,
+          },
+          { import: importId && `${importId}:release`, parent: this },
+        )
+      : undefined;
+    this.releaseEnvironment =
+      releaseEnvironment as typeof this.releaseEnvironment;
+
+    if (releaseEnvironment) {
+      new RepositoryEnvironmentDeploymentPolicy(
+        `${name}-release-main`,
+        {
+          branchPattern: "main",
+          environment: releaseEnvironment.environment,
+          repository: this.repository.name,
+        },
+        { parent: this },
+      );
+    }
+
     if (pages) {
       new RepositoryPages(
         name,
@@ -171,40 +207,5 @@ export class GithubRepository extends ComponentResource {
     }
 
     this.registerOutputs();
-  }
-}
-
-export class GithubRepositoryWithReleaseEnvironment extends GithubRepository {
-  readonly releaseEnvironment: RepositoryEnvironment;
-
-  constructor(
-    name: string,
-    args: ConstructorParameters<typeof GithubRepository>[1],
-    options?: ComponentResourceOptions,
-  ) {
-    super(name, args, options);
-
-    this.releaseEnvironment = new RepositoryEnvironment(
-      `${name}-release`,
-      {
-        deploymentBranchPolicy: {
-          customBranchPolicies: true,
-          protectedBranches: false,
-        },
-        environment: "release",
-        repository: this.repository.name,
-      },
-      { import: args.import && `${args.import}:release`, parent: this },
-    );
-
-    new RepositoryEnvironmentDeploymentPolicy(
-      `${name}-release-main`,
-      {
-        branchPattern: "main",
-        environment: this.releaseEnvironment.environment,
-        repository: this.repository.name,
-      },
-      { parent: this },
-    );
   }
 }
