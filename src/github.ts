@@ -169,29 +169,29 @@ export class GithubRepository<
       );
     }
 
-    const releaseEnvironment = hasReleaseEnvironment
-      ? new RepositoryEnvironment(
-          `${name}-release`,
-          {
-            deploymentBranchPolicy: {
-              customBranchPolicies: true,
-              protectedBranches: false,
+    this.releaseEnvironment = (
+      hasReleaseEnvironment
+        ? new RepositoryEnvironment(
+            `${name}-release`,
+            {
+              deploymentBranchPolicy: {
+                customBranchPolicies: true,
+                protectedBranches: false,
+              },
+              environment: "release",
+              repository: this.repository.name,
             },
-            environment: "release",
-            repository: this.repository.name,
-          },
-          { import: importId && `${importId}:release`, parent: this },
-        )
-      : undefined;
-    this.releaseEnvironment =
-      releaseEnvironment as typeof this.releaseEnvironment;
+            { import: importId && `${importId}:release`, parent: this },
+          )
+        : undefined
+    ) as typeof this.releaseEnvironment;
 
-    if (releaseEnvironment) {
+    if (this.releaseEnvironment) {
       new RepositoryEnvironmentDeploymentPolicy(
         `${name}-release-main`,
         {
           branchPattern: "main",
-          environment: releaseEnvironment.environment,
+          environment: this.releaseEnvironment.environment,
           repository: this.repository.name,
         },
         { parent: this },
