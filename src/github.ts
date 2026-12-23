@@ -69,11 +69,9 @@ export class GithubRepository extends ComponentResource {
   constructor(
     name: string,
     {
-      codeScanning,
       pages,
       ...args
     }: Omit<RepositoryArgs, "name" | "pages"> & {
-      codeScanning?: boolean;
       pages?: Omit<RepositoryPagesArgs, "repository">;
     },
     options?: ComponentResourceOptions,
@@ -141,6 +139,10 @@ export class GithubRepository extends ComponentResource {
       { parent: this },
     );
 
+    new local.Command(`${name}-code-scanning`, codeScanningArgs(repository), {
+      parent: this,
+    });
+
     this.releaseEnvironment = new RepositoryEnvironment(
       `${name}-release`,
       {
@@ -170,12 +172,6 @@ export class GithubRepository extends ComponentResource {
         { ...pages, repository: repository.name },
         { deleteBeforeReplace: true, parent: this },
       );
-    }
-
-    if (codeScanning) {
-      new local.Command(`${name}-code-scanning`, codeScanningArgs(repository), {
-        parent: this,
-      });
     }
 
     this.registerOutputs();

@@ -53,16 +53,6 @@ it("requires signed commits on every branch of every repository", async () => {
   }
 });
 
-it("enables code scanning only for repositories with no CodeQL workflow", async () => {
-  assert.deepEqual(
-    (await renderStack("main"))
-      .map(({ name }) => name)
-      .filter((name) => name.endsWith("-code-scanning"))
-      .toSorted(),
-    ["oxlint-config-code-scanning", "piccat-code-scanning"],
-  );
-});
-
 it("creates no AWS resources in the main stack", async () => {
   assert.deepEqual(
     (await renderStack("main")).filter(({ type }) =>

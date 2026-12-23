@@ -13,11 +13,15 @@ const renderRepository = async (
     {
       call: ({ inputs }) => inputs,
       newResource: (registration) => {
-        const { inputs, name } = registration;
-
         registrations.push(registration);
 
-        return { id: name, state: { ...inputs, fullName: `raviqqe/${name}` } };
+        return {
+          id: registration.name,
+          state: {
+            ...registration.inputs,
+            fullName: `raviqqe/${registration.name}`,
+          },
+        };
       },
     },
     "infrastructure",
@@ -67,6 +71,7 @@ it("creates the resources of a repository under its component", async () => {
         "foo",
       ],
       ["command:local:Command", "foo-immutable-releases"],
+      ["command:local:Command", "foo-code-scanning"],
       [
         "github:index/repositoryEnvironment:RepositoryEnvironment",
         "foo-release",
@@ -152,6 +157,18 @@ it("enables immutable releases", async () => {
   );
 });
 
+it("enables code scanning", async () => {
+  const { registrations } = await renderRepository({});
+
+  assert.deepEqual(
+    registrations.find(({ name }) => name === "foo-code-scanning")?.inputs,
+    {
+      create: `curl --fail-with-body --silent --show-error --request PATCH --header "Authorization: Bearer $GH_TOKEN" --data '{"state":"configured"}' https://api.github.com/repos/raviqqe/foo/code-scanning/default-setup`,
+      delete: `curl --fail-with-body --silent --show-error --request PATCH --header "Authorization: Bearer $GH_TOKEN" --data '{"state":"not-configured"}' https://api.github.com/repos/raviqqe/foo/code-scanning/default-setup`,
+    },
+  );
+});
+
 it("allows only the main branch to deploy to the release environment", async () => {
   const { component, resources } = await renderRepository({});
 
@@ -202,24 +219,6 @@ it("enables GitHub Pages of a repository", async () => {
       name: "foo",
       opts: { deleteBeforeReplace: true, parent: component },
       props: { buildType: "workflow" },
-    },
-  );
-});
-
-it("enables code scanning of a repository", async () => {
-  const { component, registrations, resources } = await renderRepository({
-    codeScanning: true,
-  });
-
-  assert.partialDeepStrictEqual(
-    resources.find(({ name }) => name === "foo-code-scanning"),
-    { opts: { parent: component }, type: "command:local:Command" },
-  );
-  assert.deepEqual(
-    registrations.find(({ name }) => name === "foo-code-scanning")?.inputs,
-    {
-      create: `curl --fail-with-body --silent --show-error --request PATCH --header "Authorization: Bearer $GH_TOKEN" --data '{"state":"configured"}' https://api.github.com/repos/raviqqe/foo/code-scanning/default-setup`,
-      delete: `curl --fail-with-body --silent --show-error --request PATCH --header "Authorization: Bearer $GH_TOKEN" --data '{"state":"not-configured"}' https://api.github.com/repos/raviqqe/foo/code-scanning/default-setup`,
     },
   );
 });
