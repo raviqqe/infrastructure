@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { it } from "node:test";
 import { runtime } from "@pulumi/pulumi";
 
@@ -19,7 +20,7 @@ const renderStack = async (stack: string) => {
     true,
   );
 
-  await import(`./index.ts?stack=${stack}`);
+  await import(`./index.ts?${randomUUID()}`);
   await runtime.disconnect();
 
   return resources;
@@ -50,8 +51,13 @@ it("requires signed commits on every branch of every repository", async () => {
       target: "branch",
     });
   }
+});
+
+it("creates no AWS resources in the main stack", async () => {
   assert.deepEqual(
-    resources.filter(({ type }) => type.split(":").includes("aws")),
+    (await renderStack("main")).filter(({ type }) =>
+      type.split(":").includes("aws"),
+    ),
     [],
   );
 });
