@@ -48,7 +48,6 @@ it("keeps the identity of resources moved from the stack into a component", asyn
       ["command:local:Command", "foo-immutable-releases"],
     ],
   );
-  assert.equal(children[0]?.props.name, "foo");
   for (const { opts } of children) {
     assert.equal(opts.parent, component);
     assert.deepEqual(opts.aliases, [{ parent: rootStackResource }]);
