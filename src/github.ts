@@ -55,11 +55,9 @@ export class GithubRepository extends ComponentResource {
     name: string,
     {
       pages,
-      releasePolicyImport,
       ...args
     }: Omit<RepositoryArgs, "name" | "pages"> & {
       pages?: Omit<RepositoryPagesArgs, "repository">;
-      releasePolicyImport?: string;
     },
     options?: ComponentResourceOptions,
   ) {
@@ -146,7 +144,7 @@ export class GithubRepository extends ComponentResource {
         environment: this.releaseEnvironment.environment,
         repository: repository.name,
       },
-      { import: releasePolicyImport, parent: this },
+      { parent: this },
     );
 
     if (pages) {
