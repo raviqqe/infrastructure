@@ -5,6 +5,13 @@ import { GithubRepository } from "./github.ts";
 const stack = getStack();
 
 if (stack === "main") {
+  new GithubRepository("englia", {
+    description: "English dictionary for English learners",
+    homepageUrl: "https://englia.app/",
+    import: "englia",
+    pages: { buildType: "workflow" },
+  });
+
   new GithubRepository("muffet", {
     description: "Fast website link checker in Go",
     homepageUrl: "https://raviqqe.com/muffet",
