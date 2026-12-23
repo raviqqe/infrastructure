@@ -20,6 +20,7 @@ if (stack === "main") {
   const { releaseEnvironment, repository } = new GithubRepository("mafty", {
     import: "mafty",
     pages: { buildType: "workflow" },
+    releasePolicyImport: "mafty:release:69789477",
     securityAndAnalysis: undefined,
     visibility: "private",
   });

@@ -70,10 +70,12 @@ export class GithubRepository extends ComponentResource {
     {
       import: importId,
       pages,
+      releasePolicyImport,
       ...args
     }: Omit<RepositoryArgs, "name" | "pages"> & {
       import?: string;
       pages?: Omit<RepositoryPagesArgs, "repository">;
+      releasePolicyImport?: string;
     },
     options?: ComponentResourceOptions,
   ) {
@@ -166,7 +168,7 @@ export class GithubRepository extends ComponentResource {
         environment: this.releaseEnvironment.environment,
         repository: this.repository.name,
       },
-      { parent: this },
+      { import: releasePolicyImport, parent: this },
     );
 
     if (pages) {
