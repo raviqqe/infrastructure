@@ -59,23 +59,17 @@ const codeScanningArgs = (repository: Repository): local.CommandArgs => {
   return { create: command("configured"), delete: command("not-configured") };
 };
 
-export class GithubRepository<
-  HasReleaseEnvironment extends boolean = false,
-> extends ComponentResource {
-  readonly releaseEnvironment: HasReleaseEnvironment extends true
-    ? RepositoryEnvironment
-    : undefined;
+export class GithubRepository extends ComponentResource {
   readonly repository: Repository;
+  readonly #name: string;
 
   constructor(
     name: string,
     {
-      hasReleaseEnvironment,
       import: importId,
       pages,
       ...args
     }: Omit<RepositoryArgs, "name" | "pages"> & {
-      hasReleaseEnvironment?: HasReleaseEnvironment;
       import?: string;
       pages?: Omit<RepositoryPagesArgs, "repository">;
     },
@@ -83,6 +77,7 @@ export class GithubRepository<
   ) {
     super("infrastructure:github:Repository", name, args, options);
 
+    this.#name = name;
     this.repository = new Repository(
       name,
       {
@@ -169,35 +164,6 @@ export class GithubRepository<
       );
     }
 
-    this.releaseEnvironment = (
-      hasReleaseEnvironment
-        ? new RepositoryEnvironment(
-            `${name}-release`,
-            {
-              deploymentBranchPolicy: {
-                customBranchPolicies: true,
-                protectedBranches: false,
-              },
-              environment: "release",
-              repository: this.repository.name,
-            },
-            { import: importId && `${importId}:release`, parent: this },
-          )
-        : undefined
-    ) as typeof this.releaseEnvironment;
-
-    if (this.releaseEnvironment) {
-      new RepositoryEnvironmentDeploymentPolicy(
-        `${name}-release-main`,
-        {
-          branchPattern: "main",
-          environment: this.releaseEnvironment.environment,
-          repository: this.repository.name,
-        },
-        { parent: this },
-      );
-    }
-
     if (pages) {
       new RepositoryPages(
         name,
@@ -207,5 +173,32 @@ export class GithubRepository<
     }
 
     this.registerOutputs();
+  }
+
+  createReleaseEnvironment(): RepositoryEnvironment {
+    const environment = new RepositoryEnvironment(
+      `${this.#name}-release`,
+      {
+        deploymentBranchPolicy: {
+          customBranchPolicies: true,
+          protectedBranches: false,
+        },
+        environment: "release",
+        repository: this.repository.name,
+      },
+      { parent: this },
+    );
+
+    new RepositoryEnvironmentDeploymentPolicy(
+      `${this.#name}-release-main`,
+      {
+        branchPattern: "main",
+        environment: environment.environment,
+        repository: this.repository.name,
+      },
+      { parent: this },
+    );
+
+    return environment;
   }
 }
