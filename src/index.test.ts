@@ -64,7 +64,7 @@ it("creates no AWS resources in the main stack", async () => {
   );
 });
 
-it("creates a repository and its AWS account in an account stack", async () => {
+it("creates only the onerpc repository and its AWS account in the onerpc stack", async () => {
   assert.deepEqual(
     (await renderStack("onerpc"))
       .filter(({ custom }) => !custom)
