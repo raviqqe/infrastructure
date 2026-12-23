@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import type { RepositoryEnvironment } from "@pulumi/github";
 import { type ResourceTransformationArgs, runtime } from "@pulumi/pulumi";
 import { GithubRepository } from "./github.ts";
 
 const renderRepository = async (
   args: ConstructorParameters<typeof GithubRepository>[1],
-  createResources?: (component: GithubRepository) => void,
 ) => {
   const registrations: runtime.MockResourceArgs[] = [];
   const resources: ResourceTransformationArgs[] = [];
@@ -39,7 +37,6 @@ const renderRepository = async (
       },
     ],
   });
-  createResources?.(component);
   await runtime.disconnect();
 
   return { component, registrations, resources };
@@ -211,12 +208,8 @@ it("creates a private repository without secret scanning", async () => {
 });
 
 it("allows only the main branch to deploy to the release environment", async () => {
-  let environment: RepositoryEnvironment | undefined;
-  const { component, resources } = await renderRepository({}, (component) => {
-    environment = component.createReleaseEnvironment();
-  });
-
-  assert.ok(environment);
+  const { component, resources } = await renderRepository({});
+  const { environment } = component.createReleaseEnvironment();
 
   assert.partialDeepStrictEqual(
     resources.find(
@@ -246,7 +239,7 @@ it("allows only the main branch to deploy to the release environment", async () 
       opts: { parent: component },
       props: {
         branchPattern: "main",
-        environment: environment.environment,
+        environment,
       },
     },
   );
