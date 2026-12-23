@@ -8,6 +8,7 @@ My infrastructure configuration in OpenTofu and Pulumi
 ## GitHub App
 
 - Repository permissions
+  - Actions: read
   - Administration: read and write
   - Environments: read and write
   - Pages: read and write
