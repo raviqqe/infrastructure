@@ -71,6 +71,7 @@ it("creates the resources of a repository under its component", async () => {
         "foo",
       ],
       ["command:local:Command", "foo-immutable-releases"],
+      ["command:local:Command", "foo-private-vulnerability-reporting"],
       ["command:local:Command", "foo-code-scanning"],
       [
         "github:index/repositoryEnvironment:RepositoryEnvironment",
@@ -153,6 +154,22 @@ it("enables immutable releases", async () => {
         'curl --fail-with-body --silent --show-error --request PUT --header "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/raviqqe/foo/immutable-releases',
       delete:
         'curl --fail-with-body --silent --show-error --request DELETE --header "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/raviqqe/foo/immutable-releases',
+    },
+  );
+});
+
+it("enables private vulnerability reporting", async () => {
+  const { registrations } = await renderRepository({});
+
+  assert.deepEqual(
+    registrations.find(
+      ({ name }) => name === "foo-private-vulnerability-reporting",
+    )?.inputs,
+    {
+      create:
+        'curl --fail-with-body --silent --show-error --request PUT --header "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/raviqqe/foo/private-vulnerability-reporting',
+      delete:
+        'curl --fail-with-body --silent --show-error --request DELETE --header "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/raviqqe/foo/private-vulnerability-reporting',
     },
   );
 });
