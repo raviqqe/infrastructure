@@ -15,9 +15,11 @@ export class AwsAccount extends ComponentResource {
   constructor(
     name: string,
     {
+      importAccountId,
       releaseEnvironment,
       repository,
     }: {
+      importAccountId?: string;
       releaseEnvironment: RepositoryEnvironment;
       repository: Repository;
     },
@@ -35,7 +37,13 @@ export class AwsAccount extends ComponentResource {
         clientIdLists: ["aws:raviqqe-org"],
         url: "https://api.pulumi.com/oidc",
       },
-      { parent: this, protect: true },
+      {
+        import:
+          importAccountId &&
+          `arn:aws:iam::${importAccountId}:oidc-provider/api.pulumi.com/oidc`,
+        parent: this,
+        protect: true,
+      },
     );
 
     const githubOidcProvider = new iam.OpenIdConnectProvider(
@@ -45,7 +53,13 @@ export class AwsAccount extends ComponentResource {
         thumbprintLists: ["1b511abead59c6ce207077c0bf0e0043b1382612"],
         url: "https://token.actions.githubusercontent.com",
       },
-      { parent: this },
+      {
+        import:
+          importAccountId &&
+          `arn:aws:iam::${importAccountId}:oidc-provider/token.actions.githubusercontent.com`,
+        parent: this,
+        protect: true,
+      },
     );
 
     const policy = new iam.Policy(
@@ -72,7 +86,10 @@ export class AwsAccount extends ComponentResource {
           { parent: this },
         ).json,
       },
-      { parent: this },
+      {
+        import: importAccountId && `arn:aws:iam::${importAccountId}:policy/cdk`,
+        parent: this,
+      },
     );
 
     const role = new iam.Role(
@@ -107,13 +124,17 @@ export class AwsAccount extends ComponentResource {
         ).json,
         name: "cdk",
       },
-      { parent: this },
+      { import: importAccountId && "cdk", parent: this },
     );
 
     new iam.RolePolicyAttachment(
       `${name}-cdk`,
       { policyArn: policy.arn, role: role.name },
-      { parent: this },
+      {
+        import:
+          importAccountId && `cdk/arn:aws:iam::${importAccountId}:policy/cdk`,
+        parent: this,
+      },
     );
 
     new ActionsEnvironmentSecret(

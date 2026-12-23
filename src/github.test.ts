@@ -186,6 +186,35 @@ it("enables code scanning", async () => {
   );
 });
 
+it("skips private vulnerability reporting of a private repository", async () => {
+  const { registrations } = await renderRepository({ visibility: "private" });
+
+  assert.equal(
+    registrations.find(
+      ({ name }) => name === "foo-private-vulnerability-reporting",
+    ),
+    undefined,
+  );
+});
+
+it("skips code scanning of a private repository", async () => {
+  const { registrations } = await renderRepository({ visibility: "private" });
+
+  assert.equal(
+    registrations.find(({ name }) => name === "foo-code-scanning"),
+    undefined,
+  );
+});
+
+it("creates a private repository without secret scanning", async () => {
+  const { resources } = await renderRepository({ visibility: "private" });
+
+  assert.partialDeepStrictEqual(
+    resources.find(({ type }) => type === "github:index/repository:Repository"),
+    { props: { securityAndAnalysis: undefined, visibility: "private" } },
+  );
+});
+
 it("allows only the main branch to deploy to the release environment", async () => {
   const { component, resources } = await renderRepository({});
 

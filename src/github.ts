@@ -29,10 +29,6 @@ const repositoryArgs: RepositoryArgs = {
   hasIssues: true,
   hasProjects: true,
   hasWiki: true,
-  securityAndAnalysis: {
-    secretScanning: { status: "enabled" },
-    secretScanningPushProtection: { status: "enabled" },
-  },
   squashMergeCommitMessage: "PR_BODY",
   squashMergeCommitTitle: "PR_TITLE",
   visibility: "public",
@@ -70,10 +66,14 @@ export class GithubRepository extends ComponentResource {
   constructor(
     name: string,
     {
+      import: importId,
       pages,
+      releasePolicyImport,
       ...args
     }: Omit<RepositoryArgs, "name" | "pages"> & {
+      import?: string;
       pages?: Omit<RepositoryPagesArgs, "repository">;
+      releasePolicyImport?: string;
     },
     options?: ComponentResourceOptions,
   ) {
@@ -81,8 +81,19 @@ export class GithubRepository extends ComponentResource {
 
     this.repository = new Repository(
       name,
-      { ...repositoryArgs, ...args, name },
-      { parent: this, protect: true },
+      {
+        ...repositoryArgs,
+        securityAndAnalysis:
+          args.visibility === "private"
+            ? undefined
+            : {
+                secretScanning: { status: "enabled" },
+                secretScanningPushProtection: { status: "enabled" },
+              },
+        ...args,
+        name,
+      },
+      { import: importId, parent: this, protect: true },
     );
 
     new RepositoryRuleset(
@@ -101,7 +112,7 @@ export class GithubRepository extends ComponentResource {
     const vulnerabilityAlerts = new RepositoryVulnerabilityAlerts(
       name,
       { repository: this.repository.name },
-      { deleteBeforeReplace: true, parent: this },
+      { deleteBeforeReplace: true, import: importId, parent: this },
     );
 
     new RepositoryDependabotSecurityUpdates(
@@ -140,17 +151,19 @@ export class GithubRepository extends ComponentResource {
       { parent: this },
     );
 
-    new local.Command(
-      `${name}-private-vulnerability-reporting`,
-      toggleArgs(this.repository, "private-vulnerability-reporting"),
-      { parent: this },
-    );
+    if (args.visibility !== "private") {
+      new local.Command(
+        `${name}-private-vulnerability-reporting`,
+        toggleArgs(this.repository, "private-vulnerability-reporting"),
+        { parent: this },
+      );
 
-    new local.Command(
-      `${name}-code-scanning`,
-      codeScanningArgs(this.repository),
-      { parent: this },
-    );
+      new local.Command(
+        `${name}-code-scanning`,
+        codeScanningArgs(this.repository),
+        { parent: this },
+      );
+    }
 
     this.releaseEnvironment = new RepositoryEnvironment(
       `${name}-release`,
@@ -162,7 +175,7 @@ export class GithubRepository extends ComponentResource {
         environment: "release",
         repository: this.repository.name,
       },
-      { parent: this },
+      { import: importId && `${importId}:release`, parent: this },
     );
 
     new RepositoryEnvironmentDeploymentPolicy(
@@ -172,14 +185,14 @@ export class GithubRepository extends ComponentResource {
         environment: this.releaseEnvironment.environment,
         repository: this.repository.name,
       },
-      { parent: this },
+      { import: releasePolicyImport, parent: this },
     );
 
     if (pages) {
       new RepositoryPages(
         name,
         { ...pages, repository: this.repository.name },
-        { deleteBeforeReplace: true, parent: this },
+        { deleteBeforeReplace: true, import: importId, parent: this },
       );
     }
 

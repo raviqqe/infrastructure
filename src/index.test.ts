@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { it } from "node:test";
 import { runtime } from "@pulumi/pulumi";
 
+const accountStacks = ["mafty", "onerpc"];
+
 const renderStack = async (stack: string) => {
   const resources: runtime.MockResourceArgs[] = [];
 
@@ -26,7 +28,7 @@ const renderStack = async (stack: string) => {
   return resources;
 };
 
-for (const stack of ["main", "onerpc"]) {
+for (const stack of ["main", ...accountStacks]) {
   it(`requires signed commits on every branch of every repository in the ${stack} stack`, async () => {
     const resources = await renderStack(stack);
     const repositories = resources
@@ -64,15 +66,26 @@ it("creates no AWS resources in the main stack", async () => {
   );
 });
 
-it("creates only the onerpc repository and its AWS account in the onerpc stack", async () => {
-  assert.deepEqual(
-    (await renderStack("onerpc"))
-      .filter(({ custom }) => !custom)
-      .map(({ name, type }) => [type, name])
-      .sort(),
-    [
-      ["infrastructure:aws:Account", "onerpc"],
-      ["infrastructure:github:Repository", "onerpc"],
-    ],
+for (const stack of accountStacks) {
+  it(`creates only the ${stack} repository and its AWS account in the ${stack} stack`, async () => {
+    assert.deepEqual(
+      (await renderStack(stack))
+        .filter(({ custom }) => !custom)
+        .map(({ name, type }) => [type, name])
+        .sort(),
+      [
+        ["infrastructure:aws:Account", stack],
+        ["infrastructure:github:Repository", stack],
+      ],
+    );
+  });
+}
+
+it("keeps the mafty repository private without secret scanning", async () => {
+  const repository = (await renderStack("mafty")).find(
+    ({ type }) => type === "github:index/repository:Repository",
   );
+
+  assert.equal(repository?.inputs.visibility, "private");
+  assert.equal(repository?.inputs.securityAndAnalysis, undefined);
 });

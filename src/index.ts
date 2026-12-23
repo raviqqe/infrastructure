@@ -1,3 +1,4 @@
+import { getCallerIdentity } from "@pulumi/aws";
 import { getStack } from "@pulumi/pulumi";
 import { AwsAccount } from "./aws.ts";
 import { GithubRepository } from "./github.ts";
@@ -15,6 +16,19 @@ if (stack === "main") {
   });
 
   new GithubRepository("til", { description: "Today I learned" });
+} else if (stack === "mafty") {
+  const { releaseEnvironment, repository } = new GithubRepository("mafty", {
+    import: "mafty",
+    pages: { buildType: "workflow" },
+    releasePolicyImport: "mafty:release:69789477",
+    visibility: "private",
+  });
+
+  new AwsAccount("mafty", {
+    importAccountId: (await getCallerIdentity()).accountId,
+    releaseEnvironment,
+    repository,
+  });
 } else if (stack === "onerpc") {
   const { releaseEnvironment, repository } = new GithubRepository("onerpc", {
     description: "The router-less serverless RPC framework for TypeScript",
