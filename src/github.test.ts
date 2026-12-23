@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { type ResourceTransformationArgs, runtime } from "@pulumi/pulumi";
-import { GithubRepository } from "./github.ts";
+import {
+  type ComponentResourceOptions,
+  type ResourceTransformationArgs,
+  runtime,
+} from "@pulumi/pulumi";
+import {
+  GithubRepository,
+  GithubRepositoryWithReleaseEnvironment,
+} from "./github.ts";
 
-const renderRepository = async (
-  args: ConstructorParameters<typeof GithubRepository>[1],
+const renderComponent = async <Component extends GithubRepository>(
+  createComponent: (options: ComponentResourceOptions) => Component,
 ) => {
   const registrations: runtime.MockResourceArgs[] = [];
   const resources: ResourceTransformationArgs[] = [];
@@ -29,7 +36,7 @@ const renderRepository = async (
     true,
   );
 
-  const component = new GithubRepository("foo", args, {
+  const component = createComponent({
     transformations: [
       (resource) => {
         resources.push(resource);
@@ -41,6 +48,14 @@ const renderRepository = async (
 
   return { component, registrations, resources };
 };
+
+const renderRepository = (
+  args: ConstructorParameters<typeof GithubRepository>[1],
+) =>
+  renderComponent(
+    (options) =>
+      new GithubRepositoryWithReleaseEnvironment("foo", args, options),
+  );
 
 it("creates the resources of a repository under its component", async () => {
   const { component, resources } = await renderRepository({
@@ -268,3 +283,29 @@ it("enables GitHub Pages of a repository", async () => {
     },
   );
 });
+
+it("imports the release environment of a repository", async () => {
+  const { resources } = await renderRepository({ import: "foo" });
+
+  assert.partialDeepStrictEqual(
+    resources.find(
+      ({ type }) =>
+        type === "github:index/repositoryEnvironment:RepositoryEnvironment",
+    ),
+    { opts: { import: "foo:release" } },
+  );
+});
+
+for (const args of [{}, { import: "foo" }]) {
+  it(`creates no environment of a repository without a release environment${args.import ? " on import" : ""}`, async () => {
+    const { resources } = await renderComponent(
+      (options) => new GithubRepository("foo", args, options),
+    );
+
+    assert.ok(resources.length > 0);
+    assert.deepEqual(
+      resources.filter(({ type }) => type.includes("Environment")),
+      [],
+    );
+  });
+}

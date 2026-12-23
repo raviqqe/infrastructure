@@ -60,7 +60,6 @@ const codeScanningArgs = (repository: Repository): local.CommandArgs => {
 };
 
 export class GithubRepository extends ComponentResource {
-  readonly releaseEnvironment: RepositoryEnvironment;
   readonly repository: Repository;
 
   constructor(
@@ -163,6 +162,28 @@ export class GithubRepository extends ComponentResource {
       );
     }
 
+    if (pages) {
+      new RepositoryPages(
+        name,
+        { ...pages, repository: this.repository.name },
+        { deleteBeforeReplace: true, import: importId, parent: this },
+      );
+    }
+
+    this.registerOutputs();
+  }
+}
+
+export class GithubRepositoryWithReleaseEnvironment extends GithubRepository {
+  readonly releaseEnvironment: RepositoryEnvironment;
+
+  constructor(
+    name: string,
+    args: ConstructorParameters<typeof GithubRepository>[1],
+    options?: ComponentResourceOptions,
+  ) {
+    super(name, args, options);
+
     this.releaseEnvironment = new RepositoryEnvironment(
       `${name}-release`,
       {
@@ -173,7 +194,7 @@ export class GithubRepository extends ComponentResource {
         environment: "release",
         repository: this.repository.name,
       },
-      { import: importId && `${importId}:release`, parent: this },
+      { import: args.import && `${args.import}:release`, parent: this },
     );
 
     new RepositoryEnvironmentDeploymentPolicy(
@@ -185,15 +206,5 @@ export class GithubRepository extends ComponentResource {
       },
       { parent: this },
     );
-
-    if (pages) {
-      new RepositoryPages(
-        name,
-        { ...pages, repository: this.repository.name },
-        { deleteBeforeReplace: true, import: importId, parent: this },
-      );
-    }
-
-    this.registerOutputs();
   }
 }
