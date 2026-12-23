@@ -1,4 +1,4 @@
-import { getRegionOutput, iam } from "@pulumi/aws";
+import { getCallerIdentityOutput, getRegionOutput, iam } from "@pulumi/aws";
 import {
   ActionsEnvironmentSecret,
   getUserOutput,
@@ -13,11 +13,12 @@ import {
 export class AwsAccount extends ComponentResource {
   constructor(
     name: string,
-    { accountId, repository }: { accountId: string; repository: Repository },
+    { repository }: { repository: Repository },
     options?: ComponentResourceOptions,
   ) {
     super("infrastructure:aws:Account", name, {}, options);
 
+    const accountId = getCallerIdentityOutput({}, { parent: this }).accountId;
     const owner = getUserOutput({ username: "raviqqe" }, { parent: this });
     const region = getRegionOutput({}, { parent: this }).region;
 
@@ -27,11 +28,7 @@ export class AwsAccount extends ComponentResource {
         clientIdLists: ["aws:raviqqe-org"],
         url: "https://api.pulumi.com/oidc",
       },
-      {
-        import: `arn:aws:iam::${accountId}:oidc-provider/api.pulumi.com/oidc`,
-        parent: this,
-        protect: true,
-      },
+      { parent: this, protect: true },
     );
 
     const githubOidcProvider = new iam.OpenIdConnectProvider(
@@ -41,10 +38,7 @@ export class AwsAccount extends ComponentResource {
         thumbprintLists: ["1b511abead59c6ce207077c0bf0e0043b1382612"],
         url: "https://token.actions.githubusercontent.com",
       },
-      {
-        import: `arn:aws:iam::${accountId}:oidc-provider/token.actions.githubusercontent.com`,
-        parent: this,
-      },
+      { parent: this },
     );
 
     const policy = new iam.Policy(
@@ -71,7 +65,7 @@ export class AwsAccount extends ComponentResource {
           { parent: this },
         ).json,
       },
-      { import: `arn:aws:iam::${accountId}:policy/cdk`, parent: this },
+      { parent: this },
     );
 
     const role = new iam.Role(
@@ -106,13 +100,13 @@ export class AwsAccount extends ComponentResource {
         ).json,
         name: "cdk",
       },
-      { import: "cdk", parent: this },
+      { parent: this },
     );
 
     new iam.RolePolicyAttachment(
       `${name}-cdk`,
       { policyArn: policy.arn, role: role.name },
-      { import: `cdk/arn:aws:iam::${accountId}:policy/cdk`, parent: this },
+      { parent: this },
     );
 
     new ActionsEnvironmentSecret(

@@ -14,7 +14,9 @@ before(async () => {
       call: (call) => {
         calls.push(call);
 
-        if (call.token === "aws:index/getRegion:getRegion") {
+        if (call.token === "aws:index/getCallerIdentity:getCallerIdentity") {
+          return { accountId: "123456789012" };
+        } else if (call.token === "aws:index/getRegion:getRegion") {
           return { region: "us-west-2" };
         } else if (
           call.token === "aws:iam/getPolicyDocument:getPolicyDocument"
@@ -43,11 +45,7 @@ before(async () => {
   const repository = new Repository("foo", { name: "foo" });
   const provider = new Provider("foo", { region: "us-west-2" });
 
-  new AwsAccount(
-    "foo",
-    { accountId: "123456789012", repository },
-    { provider },
-  );
+  new AwsAccount("foo", { repository }, { provider });
   await runtime.disconnect();
 });
 
