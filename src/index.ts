@@ -16,6 +16,10 @@ if (stack === "main") {
     pages: { buildType: "workflow" },
   });
 
+  new GithubRepository("eslint-config", {
+    import: "eslint-config",
+  }).createReleaseEnvironment();
+
   new GithubRepository("gherkin-format", {
     description: "Gherkin code formatter",
     import: "gherkin-format",
@@ -32,6 +36,18 @@ if (stack === "main") {
     import: "hamt",
     topics: ["functional-programming", "go", "hamt", "immutable", "map", "set"],
   });
+
+  new GithubRepository("hidash", {
+    description: "Lodash-like library for the Web API",
+    import: "hidash",
+  }).createReleaseEnvironment();
+
+  new GithubRepository("loscore", {
+    description: "Yet another utility library in TypeScript.",
+    homepageUrl: "https://raviqqe.github.io/loscore/",
+    import: "loscore",
+    pages: { buildType: "workflow" },
+  }).createReleaseEnvironment();
 
   new GithubRepository("monza-editor", {
     description: "The textarea element with syntax highlight",
@@ -60,9 +76,23 @@ if (stack === "main") {
     topics: ["golang", "parser"],
   });
 
+  new GithubRepository("parsdown", {
+    description:
+      "Parser combinator for hierarchical tokens written in TypeScript",
+    import: "parsdown",
+  }).createReleaseEnvironment();
+
   new GithubRepository("piccat", {
     description: "pick + cat = piccat",
     homepageUrl: "https://raviqqe.com/piccat/piccat",
+  }).createReleaseEnvironment();
+
+  new GithubRepository("picolight", {
+    description: "The tiny syntax highlighting library for dynamic input",
+    homepageUrl: "https://raviqqe.com/picolight/",
+    import: "picolight",
+    pages: { buildType: "workflow" },
+    topics: ["syntax-highlighting", "typescript"],
   }).createReleaseEnvironment();
 
   new GithubRepository("pomodoro", {
@@ -70,6 +100,15 @@ if (stack === "main") {
     homepageUrl: "https://pomodoro.code2d.org",
     import: "pomodoro",
     topics: ["pomodoro"],
+  }).createReleaseEnvironment();
+
+  new GithubRepository("prompt-engine", {
+    import: "prompt-engine",
+  }).createReleaseEnvironment();
+
+  new GithubRepository("react-hooks", {
+    description: "My React hooks",
+    import: "react-hooks",
   }).createReleaseEnvironment();
 
   new GithubRepository("rnm", {
