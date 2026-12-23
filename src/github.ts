@@ -18,8 +18,6 @@ import {
   interpolate,
 } from "@pulumi/pulumi";
 
-export const releaseEnvironmentName = "release";
-
 const repositoryArgs: RepositoryArgs = {
   allowAutoMerge: true,
   allowMergeCommit: false,
@@ -50,6 +48,7 @@ const immutableReleasesArgs = (repository: Repository): local.CommandArgs => {
 
 export class GithubRepository extends ComponentResource {
   readonly releaseEnvironment: RepositoryEnvironment;
+  readonly repository: Repository;
 
   constructor(
     name: string,
@@ -63,7 +62,7 @@ export class GithubRepository extends ComponentResource {
   ) {
     super("infrastructure:github:Repository", name, args, options);
 
-    const repository = new Repository(
+    this.repository = new Repository(
       name,
       { ...repositoryArgs, ...args, name },
       { parent: this },
@@ -75,7 +74,7 @@ export class GithubRepository extends ComponentResource {
         conditions: { refName: { excludes: [], includes: ["~ALL"] } },
         enforcement: "active",
         name: "commit-sign",
-        repository: repository.name,
+        repository: this.repository.name,
         rules: { requiredSignatures: true },
         target: "branch",
       },
@@ -84,13 +83,13 @@ export class GithubRepository extends ComponentResource {
 
     const vulnerabilityAlerts = new RepositoryVulnerabilityAlerts(
       name,
-      { repository: repository.name },
+      { repository: this.repository.name },
       { deleteBeforeReplace: true, parent: this },
     );
 
     new RepositoryDependabotSecurityUpdates(
       name,
-      { enabled: true, repository: repository.name },
+      { enabled: true, repository: this.repository.name },
       {
         deleteBeforeReplace: true,
         dependsOn: vulnerabilityAlerts,
@@ -102,7 +101,7 @@ export class GithubRepository extends ComponentResource {
       name,
       {
         allowedActions: "all",
-        repository: repository.name,
+        repository: this.repository.name,
         shaPinningRequired: true,
       },
       { parent: this },
@@ -113,14 +112,14 @@ export class GithubRepository extends ComponentResource {
       {
         canApprovePullRequestReviews: false,
         defaultWorkflowPermissions: "read",
-        repository: repository.name,
+        repository: this.repository.name,
       },
       { parent: this },
     );
 
     new local.Command(
       `${name}-immutable-releases`,
-      immutableReleasesArgs(repository),
+      immutableReleasesArgs(this.repository),
       { parent: this },
     );
 
@@ -131,8 +130,8 @@ export class GithubRepository extends ComponentResource {
           customBranchPolicies: true,
           protectedBranches: false,
         },
-        environment: releaseEnvironmentName,
-        repository: repository.name,
+        environment: "release",
+        repository: this.repository.name,
       },
       { parent: this },
     );
@@ -142,7 +141,7 @@ export class GithubRepository extends ComponentResource {
       {
         branchPattern: "main",
         environment: this.releaseEnvironment.environment,
-        repository: repository.name,
+        repository: this.repository.name,
       },
       { parent: this },
     );
@@ -150,7 +149,7 @@ export class GithubRepository extends ComponentResource {
     if (pages) {
       new RepositoryPages(
         name,
-        { ...pages, repository: repository.name },
+        { ...pages, repository: this.repository.name },
         { deleteBeforeReplace: true, parent: this },
       );
     }

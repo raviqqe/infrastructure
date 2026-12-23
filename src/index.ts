@@ -5,13 +5,6 @@ import { GithubRepository } from "./github.ts";
 const stack = getStack();
 
 if (stack === "main") {
-  new GithubRepository("onerpc", {
-    description: "The router-less serverless RPC framework for TypeScript",
-    homepageUrl: "https://raviqqe.github.io/onerpc",
-    pages: { buildType: "workflow" },
-    topics: ["aws-lambda", "edge-computing", "nextjs", "rpc", "typescript"],
-  });
-
   new GithubRepository("oxlint-config", {
     description: "Oxlint configuration",
   });
@@ -22,6 +15,13 @@ if (stack === "main") {
   });
 
   new GithubRepository("til", { description: "Today I learned" });
-} else {
-  new AwsAccount(stack);
+} else if (stack === "onerpc") {
+  const { releaseEnvironment, repository } = new GithubRepository("onerpc", {
+    description: "The router-less serverless RPC framework for TypeScript",
+    homepageUrl: "https://raviqqe.github.io/onerpc",
+    pages: { buildType: "workflow" },
+    topics: ["aws-lambda", "edge-computing", "nextjs", "rpc", "typescript"],
+  });
+
+  new AwsAccount("onerpc", { releaseEnvironment, repository });
 }
