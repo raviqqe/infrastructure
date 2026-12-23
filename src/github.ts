@@ -2,6 +2,8 @@ import { local } from "@pulumi/command";
 import {
   Repository,
   type RepositoryArgs,
+  RepositoryPages,
+  type RepositoryPagesArgs,
   RepositoryRuleset,
   RepositoryVulnerabilityAlerts,
 } from "@pulumi/github";
@@ -40,17 +42,26 @@ const immutableReleasesArgs = (repository: Repository): local.CommandArgs => {
 };
 
 export class GithubRepository extends ComponentResource {
+  readonly repository: Repository;
+
   constructor(
     name: string,
-    args: Omit<RepositoryArgs, "name">,
+    {
+      import: importId,
+      pages,
+      ...args
+    }: Omit<RepositoryArgs, "name" | "pages"> & {
+      import?: string;
+      pages?: Omit<RepositoryPagesArgs, "repository">;
+    },
     options?: ComponentResourceOptions,
   ) {
     super("infrastructure:github:Repository", name, args, options);
 
-    const repository = new Repository(
+    this.repository = new Repository(
       name,
       { ...repositoryArgs, ...args, name },
-      { parent: this },
+      { import: importId, parent: this },
     );
 
     new RepositoryRuleset(
@@ -59,7 +70,7 @@ export class GithubRepository extends ComponentResource {
         conditions: { refName: { excludes: [], includes: ["~ALL"] } },
         enforcement: "active",
         name: "commit-sign",
-        repository: repository.name,
+        repository: this.repository.name,
         rules: { requiredSignatures: true },
         target: "branch",
       },
@@ -68,15 +79,23 @@ export class GithubRepository extends ComponentResource {
 
     new RepositoryVulnerabilityAlerts(
       name,
-      { repository: repository.name },
-      { deleteBeforeReplace: true, parent: this },
+      { repository: this.repository.name },
+      { deleteBeforeReplace: true, import: importId, parent: this },
     );
 
     new local.Command(
       `${name}-immutable-releases`,
-      immutableReleasesArgs(repository),
+      immutableReleasesArgs(this.repository),
       { parent: this },
     );
+
+    if (pages) {
+      new RepositoryPages(
+        name,
+        { ...pages, repository: this.repository.name },
+        { deleteBeforeReplace: true, import: importId, parent: this },
+      );
+    }
 
     this.registerOutputs();
   }
