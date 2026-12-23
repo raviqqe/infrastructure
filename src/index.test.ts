@@ -26,32 +26,34 @@ const renderStack = async (stack: string) => {
   return resources;
 };
 
-it("requires signed commits on every branch of every repository", async () => {
-  const resources = await renderStack("main");
-  const repositories = resources
-    .filter(({ type }) => type === "github:index/repository:Repository")
-    .map(({ name }) => name);
-  const rulesets = new Map(
-    resources
-      .filter(
-        ({ type }) =>
-          type === "github:index/repositoryRuleset:RepositoryRuleset",
-      )
-      .map(({ inputs, name }) => [name, inputs]),
-  );
+for (const stack of ["main", "onerpc"]) {
+  it(`requires signed commits on every branch of every repository in the ${stack} stack`, async () => {
+    const resources = await renderStack(stack);
+    const repositories = resources
+      .filter(({ type }) => type === "github:index/repository:Repository")
+      .map(({ name }) => name);
+    const rulesets = new Map(
+      resources
+        .filter(
+          ({ type }) =>
+            type === "github:index/repositoryRuleset:RepositoryRuleset",
+        )
+        .map(({ inputs, name }) => [name, inputs]),
+    );
 
-  assert.ok(repositories.length > 0);
-  for (const repository of repositories) {
-    assert.deepEqual(rulesets.get(`${repository}-commit-sign`), {
-      conditions: { refName: { excludes: [], includes: ["~ALL"] } },
-      enforcement: "active",
-      name: "commit-sign",
-      repository,
-      rules: { requiredSignatures: true },
-      target: "branch",
-    });
-  }
-});
+    assert.ok(repositories.length > 0);
+    for (const repository of repositories) {
+      assert.deepEqual(rulesets.get(`${repository}-commit-sign`), {
+        conditions: { refName: { excludes: [], includes: ["~ALL"] } },
+        enforcement: "active",
+        name: "commit-sign",
+        repository,
+        rules: { requiredSignatures: true },
+        target: "branch",
+      });
+    }
+  });
+}
 
 it("creates no AWS resources in the main stack", async () => {
   assert.deepEqual(
@@ -63,22 +65,23 @@ it("creates no AWS resources in the main stack", async () => {
 });
 
 it("keeps the mafty repository private without secret scanning", async () => {
-  const repository = (await renderStack("main")).find(
-    ({ name, type }) =>
-      type === "github:index/repository:Repository" && name === "mafty",
+  const repository = (await renderStack("mafty")).find(
+    ({ type }) => type === "github:index/repository:Repository",
   );
 
   assert.equal(repository?.inputs.visibility, "private");
   assert.equal(repository?.inputs.securityAndAnalysis, undefined);
 });
 
-it("creates only the AWS account of a repository named after a stack", async () => {
-  const resources = await renderStack("foo");
-
+it("creates only the onerpc repository and its AWS account in the onerpc stack", async () => {
   assert.deepEqual(
-    resources
+    (await renderStack("onerpc"))
       .filter(({ custom }) => !custom)
-      .map(({ name, type }) => [type, name]),
-    [["infrastructure:aws:Account", "foo"]],
+      .map(({ name, type }) => [type, name])
+      .sort(),
+    [
+      ["infrastructure:aws:Account", "onerpc"],
+      ["infrastructure:github:Repository", "onerpc"],
+    ],
   );
 });

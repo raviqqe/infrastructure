@@ -1,20 +1,28 @@
 import { getCallerIdentityOutput, getRegionOutput, iam } from "@pulumi/aws";
 import {
   ActionsEnvironmentSecret,
-  getRepositoryOutput,
   getUserOutput,
+  type Repository,
+  type RepositoryEnvironment,
 } from "@pulumi/github";
 import {
   ComponentResource,
   type ComponentResourceOptions,
   interpolate,
 } from "@pulumi/pulumi";
-import { releaseEnvironmentName } from "./github.ts";
 
 export class AwsAccount extends ComponentResource {
   constructor(
     name: string,
-    { importAccountId }: { importAccountId?: string } = {},
+    {
+      importAccountId,
+      releaseEnvironment,
+      repository,
+    }: {
+      importAccountId?: string;
+      releaseEnvironment: RepositoryEnvironment;
+      repository: Repository;
+    },
     options?: ComponentResourceOptions,
   ) {
     super("infrastructure:aws:Account", name, {}, options);
@@ -22,7 +30,6 @@ export class AwsAccount extends ComponentResource {
     const accountId = getCallerIdentityOutput({}, { parent: this }).accountId;
     const owner = getUserOutput({ username: "raviqqe" }, { parent: this });
     const region = getRegionOutput({}, { parent: this }).region;
-    const repository = getRepositoryOutput({ name }, { parent: this });
 
     new iam.OpenIdConnectProvider(
       `${name}-pulumi`,
@@ -102,7 +109,7 @@ export class AwsAccount extends ComponentResource {
                   {
                     test: "StringEquals",
                     values: [
-                      interpolate`repo:${owner.login}@${owner.id}/${repository.name}@${repository.repoId}:environment:${releaseEnvironmentName}`,
+                      interpolate`repo:${owner.login}@${owner.id}/${repository.name}@${repository.repoId}:environment:${releaseEnvironment.environment}`,
                     ],
                     variable: "token.actions.githubusercontent.com:sub",
                   },
@@ -133,7 +140,7 @@ export class AwsAccount extends ComponentResource {
     new ActionsEnvironmentSecret(
       `${name}-aws-account-id`,
       {
-        environment: releaseEnvironmentName,
+        environment: releaseEnvironment.environment,
         repository: repository.name,
         secretName: "aws_account_id",
         value: accountId,
@@ -144,7 +151,7 @@ export class AwsAccount extends ComponentResource {
     new ActionsEnvironmentSecret(
       `${name}-aws-role`,
       {
-        environment: releaseEnvironmentName,
+        environment: releaseEnvironment.environment,
         repository: repository.name,
         secretName: "aws_role",
         value: role.arn,

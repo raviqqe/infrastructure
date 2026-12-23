@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { before, it } from "node:test";
 import { Provider } from "@pulumi/aws";
+import { Repository, RepositoryEnvironment } from "@pulumi/github";
 import { runtime } from "@pulumi/pulumi";
 import { AwsAccount } from "./aws.ts";
 
@@ -21,8 +22,6 @@ before(async () => {
           call.token === "aws:iam/getPolicyDocument:getPolicyDocument"
         ) {
           return { json: JSON.stringify(call.inputs) };
-        } else if (call.token === "github:index/getRepository:getRepository") {
-          return { name: call.inputs.name, repoId: 2 };
         } else if (call.token === "github:index/getUser:getUser") {
           return { id: "1", login: call.inputs.username };
         }
@@ -34,7 +33,7 @@ before(async () => {
 
         return {
           id: resource.name,
-          state: { ...resource.inputs, arn: `arn:${resource.name}` },
+          state: { ...resource.inputs, arn: `arn:${resource.name}`, repoId: 2 },
         };
       },
     },
@@ -43,9 +42,14 @@ before(async () => {
     true,
   );
 
+  const repository = new Repository("foo", { name: "foo" });
+  const releaseEnvironment = new RepositoryEnvironment("foo", {
+    environment: "bar",
+    repository: repository.name,
+  });
   const provider = new Provider("foo", { region: "us-west-2" });
 
-  new AwsAccount("foo", {}, { provider });
+  new AwsAccount("foo", { releaseEnvironment, repository }, { provider });
   await runtime.disconnect();
 });
 
@@ -71,15 +75,6 @@ it("allows the CDK role to assume only the CDK bootstrap roles", () => {
   );
 });
 
-it("looks up the repository named after the component", () => {
-  assert.deepEqual(
-    calls.find(
-      ({ token }) => token === "github:index/getRepository:getRepository",
-    )?.inputs,
-    { name: "foo" },
-  );
-});
-
 it("allows only the release environment of the repository to assume the CDK role", () => {
   assert.deepEqual(
     JSON.parse(
@@ -98,7 +93,7 @@ it("allows only the release environment of the repository to assume the CDK role
             },
             {
               test: "StringEquals",
-              values: ["repo:raviqqe@1/foo@2:environment:release"],
+              values: ["repo:raviqqe@1/foo@2:environment:bar"],
               variable: "token.actions.githubusercontent.com:sub",
             },
           ],
@@ -109,7 +104,7 @@ it("allows only the release environment of the repository to assume the CDK role
   );
 });
 
-it("stores secrets in the release environment", () => {
+it("stores secrets in the given environment", () => {
   assert.deepEqual(
     resources
       .filter(
@@ -119,8 +114,8 @@ it("stores secrets in the release environment", () => {
       )
       .map(({ inputs, name }) => [name, inputs.environment]),
     [
-      ["foo-aws-account-id", "release"],
-      ["foo-aws-role", "release"],
+      ["foo-aws-account-id", "bar"],
+      ["foo-aws-role", "bar"],
     ],
   );
 });
