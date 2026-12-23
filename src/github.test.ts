@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import {
-  output,
-  type ResourceTransformationArgs,
-  runtime,
-} from "@pulumi/pulumi";
+import { type ResourceTransformationArgs, runtime } from "@pulumi/pulumi";
 import { GithubRepository } from "./github.ts";
 
 const renderRepository = async (
@@ -166,22 +162,19 @@ it("allows only the main branch to deploy to the release environment", async () 
       },
     },
   );
-
-  const policy = resources.find(
-    ({ type }) =>
-      type ===
-      "github:index/repositoryEnvironmentDeploymentPolicy:RepositoryEnvironmentDeploymentPolicy",
-  );
-
-  assert.partialDeepStrictEqual(policy, {
-    name: "foo-release-main",
-    opts: { parent: component },
-    props: { branchPattern: "main" },
-  });
-  assert.equal(
-    await new Promise((resolve) =>
-      output(policy?.props.environment).apply(resolve),
+  assert.partialDeepStrictEqual(
+    resources.find(
+      ({ type }) =>
+        type ===
+        "github:index/repositoryEnvironmentDeploymentPolicy:RepositoryEnvironmentDeploymentPolicy",
     ),
-    "release",
+    {
+      name: "foo-release-main",
+      opts: { parent: component },
+      props: {
+        branchPattern: "main",
+        environment: component.releaseEnvironment?.environment,
+      },
+    },
   );
 });
