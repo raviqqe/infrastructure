@@ -6,12 +6,23 @@ import { GithubRepository } from "./github.ts";
 const renderRepository = async (
   args: ConstructorParameters<typeof GithubRepository>[1],
 ) => {
+  const registrations: runtime.MockResourceArgs[] = [];
   const resources: ResourceTransformationArgs[] = [];
 
   await runtime.setMocks(
     {
       call: ({ inputs }) => inputs,
-      newResource: ({ inputs, name }) => ({ id: name, state: inputs }),
+      newResource: (registration) => {
+        registrations.push(registration);
+
+        return {
+          id: registration.name,
+          state: {
+            ...registration.inputs,
+            fullName: `raviqqe/${registration.name}`,
+          },
+        };
+      },
     },
     "infrastructure",
     "main",
@@ -28,7 +39,7 @@ const renderRepository = async (
   });
   await runtime.disconnect();
 
-  return { component, resources };
+  return { component, registrations, resources };
 };
 
 it("creates the resources of a repository under its component", async () => {
@@ -60,6 +71,7 @@ it("creates the resources of a repository under its component", async () => {
         "foo",
       ],
       ["command:local:Command", "foo-immutable-releases"],
+      ["command:local:Command", "foo-code-scanning"],
       [
         "github:index/repositoryEnvironment:RepositoryEnvironment",
         "foo-release",
@@ -127,6 +139,32 @@ it("restricts default workflow permissions", async () => {
         canApprovePullRequestReviews: false,
         defaultWorkflowPermissions: "read",
       },
+    },
+  );
+});
+
+it("enables immutable releases", async () => {
+  const { registrations } = await renderRepository({});
+
+  assert.deepEqual(
+    registrations.find(({ name }) => name === "foo-immutable-releases")?.inputs,
+    {
+      create:
+        'curl --fail-with-body --silent --show-error --request PUT --header "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/raviqqe/foo/immutable-releases',
+      delete:
+        'curl --fail-with-body --silent --show-error --request DELETE --header "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/raviqqe/foo/immutable-releases',
+    },
+  );
+});
+
+it("enables code scanning", async () => {
+  const { registrations } = await renderRepository({});
+
+  assert.deepEqual(
+    registrations.find(({ name }) => name === "foo-code-scanning")?.inputs,
+    {
+      create: `curl --fail-with-body --silent --show-error --request PATCH --header "Authorization: Bearer $GH_TOKEN" --data '{"state":"configured"}' https://api.github.com/repos/raviqqe/foo/code-scanning/default-setup`,
+      delete: `curl --fail-with-body --silent --show-error --request PATCH --header "Authorization: Bearer $GH_TOKEN" --data '{"state":"not-configured"}' https://api.github.com/repos/raviqqe/foo/code-scanning/default-setup`,
     },
   );
 });
