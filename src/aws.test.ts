@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { before, it } from "node:test";
 import { Provider } from "@pulumi/aws";
-import { Repository } from "@pulumi/github";
+import { Repository, RepositoryEnvironment } from "@pulumi/github";
 import { runtime } from "@pulumi/pulumi";
 import { AwsAccount } from "./aws.ts";
 
@@ -43,9 +43,13 @@ before(async () => {
   );
 
   const repository = new Repository("foo", { name: "foo" });
+  const releaseEnvironment = new RepositoryEnvironment("foo", {
+    environment: "bar",
+    repository: repository.name,
+  });
   const provider = new Provider("foo", { region: "us-west-2" });
 
-  new AwsAccount("foo", { repository }, { provider });
+  new AwsAccount("foo", { releaseEnvironment, repository }, { provider });
   await runtime.disconnect();
 });
 
@@ -97,6 +101,22 @@ it("allows only the release environment of the repository to assume the CDK role
         },
       ],
     },
+  );
+});
+
+it("stores secrets in the given environment", () => {
+  assert.deepEqual(
+    resources
+      .filter(
+        ({ type }) =>
+          type ===
+          "github:index/actionsEnvironmentSecret:ActionsEnvironmentSecret",
+      )
+      .map(({ inputs, name }) => [name, inputs.environment]),
+    [
+      ["foo-aws-account-id", "bar"],
+      ["foo-aws-role", "bar"],
+    ],
   );
 });
 
