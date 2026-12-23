@@ -106,6 +106,36 @@ export class GithubRepository extends ComponentResource {
       { parent: this },
     );
 
+    new RepositoryRuleset(
+      `${name}-default`,
+      {
+        conditions: {
+          refName: { excludes: [], includes: ["~DEFAULT_BRANCH"] },
+        },
+        enforcement: "active",
+        name: "default",
+        repository: this.repository.name,
+        rules: {
+          deletion: true,
+          nonFastForward: true,
+          requiredCodeScanning:
+            args.visibility === "private"
+              ? undefined
+              : {
+                  requiredCodeScanningTools: [
+                    {
+                      alertsThreshold: "errors",
+                      securityAlertsThreshold: "high_or_higher",
+                      tool: "CodeQL",
+                    },
+                  ],
+                },
+        },
+        target: "branch",
+      },
+      { parent: this },
+    );
+
     const vulnerabilityAlerts = new RepositoryVulnerabilityAlerts(
       name,
       { repository: this.repository.name },
