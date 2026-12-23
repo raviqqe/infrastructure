@@ -261,28 +261,3 @@ it("enables GitHub Pages of a repository", async () => {
     },
   );
 });
-
-it("imports only a repository, its vulnerability alerts and GitHub Pages", async () => {
-  const { component, registrations } = await renderRepository({
-    import: "bar",
-    pages: { buildType: "workflow" },
-  });
-  component.createReleaseEnvironment();
-  await runtime.disconnect();
-
-  assert.deepEqual(
-    registrations
-      .filter(({ id }) => id)
-      .map(({ id, name, type }) => [type, name, id])
-      .sort(),
-    [
-      ["github:index/repository:Repository", "foo", "bar"],
-      ["github:index/repositoryPages:RepositoryPages", "foo", "bar"],
-      [
-        "github:index/repositoryVulnerabilityAlerts:RepositoryVulnerabilityAlerts",
-        "foo",
-        "bar",
-      ],
-    ],
-  );
-});
