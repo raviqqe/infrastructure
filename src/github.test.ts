@@ -71,3 +71,17 @@ it("enables GitHub Pages of a repository", async () => {
     },
   );
 });
+
+it("creates a private repository without secret scanning", async () => {
+  const { resources } = await renderRepository({
+    securityAndAnalysis: undefined,
+    visibility: "private",
+  });
+
+  const repository = resources.find(
+    ({ type }) => type === "github:index/repository:Repository",
+  );
+
+  assert.equal(repository?.props.visibility, "private");
+  assert.equal(repository?.props.securityAndAnalysis, undefined);
+});

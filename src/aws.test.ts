@@ -45,7 +45,7 @@ before(async () => {
 
   const provider = new Provider("foo", { region: "us-west-2" });
 
-  new AwsAccount("foo", { provider });
+  new AwsAccount("foo", {}, { provider });
   await runtime.disconnect();
 });
 
