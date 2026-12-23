@@ -29,10 +29,6 @@ const repositoryArgs: RepositoryArgs = {
   hasIssues: true,
   hasProjects: true,
   hasWiki: true,
-  securityAndAnalysis: {
-    secretScanning: { status: "enabled" },
-    secretScanningPushProtection: { status: "enabled" },
-  },
   squashMergeCommitMessage: "PR_BODY",
   squashMergeCommitTitle: "PR_TITLE",
   visibility: "public",
@@ -83,7 +79,18 @@ export class GithubRepository extends ComponentResource {
 
     this.repository = new Repository(
       name,
-      { ...repositoryArgs, ...args, name },
+      {
+        ...repositoryArgs,
+        securityAndAnalysis:
+          args.visibility === "private"
+            ? undefined
+            : {
+                secretScanning: { status: "enabled" },
+                secretScanningPushProtection: { status: "enabled" },
+              },
+        ...args,
+        name,
+      },
       { import: importId, parent: this, protect: true },
     );
 

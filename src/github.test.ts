@@ -178,6 +178,15 @@ it("skips code scanning of a private repository", async () => {
   );
 });
 
+it("creates a private repository without secret scanning", async () => {
+  const { resources } = await renderRepository({ visibility: "private" });
+
+  assert.partialDeepStrictEqual(
+    resources.find(({ type }) => type === "github:index/repository:Repository"),
+    { props: { securityAndAnalysis: undefined, visibility: "private" } },
+  );
+});
+
 it("allows only the main branch to deploy to the release environment", async () => {
   const { component, resources } = await renderRepository({});
 
@@ -229,17 +238,5 @@ it("enables GitHub Pages of a repository", async () => {
       opts: { deleteBeforeReplace: true, parent: component },
       props: { buildType: "workflow" },
     },
-  );
-});
-
-it("creates a private repository without secret scanning", async () => {
-  const { resources } = await renderRepository({
-    securityAndAnalysis: undefined,
-    visibility: "private",
-  });
-
-  assert.partialDeepStrictEqual(
-    resources.find(({ type }) => type === "github:index/repository:Repository"),
-    { props: { securityAndAnalysis: undefined, visibility: "private" } },
   );
 });

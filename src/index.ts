@@ -21,7 +21,6 @@ if (stack === "main") {
     import: "mafty",
     pages: { buildType: "workflow" },
     releasePolicyImport: "mafty:release:69789477",
-    securityAndAnalysis: undefined,
     visibility: "private",
   });
 
