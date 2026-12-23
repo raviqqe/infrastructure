@@ -16,6 +16,11 @@ if (stack === "main") {
     pages: { buildType: "workflow" },
   });
 
+  new GithubRepository("gherkin-format", {
+    description: "Gherkin code formatter",
+    import: "gherkin-format",
+  });
+
   new GithubRepository("gherkin2markdown", {
     description: "Gherkin to Markdown converter",
     import: "gherkin2markdown",
@@ -48,9 +53,23 @@ if (stack === "main") {
     description: "Oxlint configuration",
   }).createReleaseEnvironment();
 
+  new GithubRepository("parcom", {
+    description: "Parser combinators in Go",
+    homepageUrl: "https://godoc.org/github.com/raviqqe/parcom",
+    import: "parcom",
+    topics: ["golang", "parser"],
+  });
+
   new GithubRepository("piccat", {
     description: "pick + cat = piccat",
     homepageUrl: "https://raviqqe.com/piccat/piccat",
+  }).createReleaseEnvironment();
+
+  new GithubRepository("pomodoro", {
+    description: "Pomodoro timer with performance tracking",
+    homepageUrl: "https://pomodoro.code2d.org",
+    import: "pomodoro",
+    topics: ["pomodoro"],
   }).createReleaseEnvironment();
 
   new GithubRepository("rnm", {
@@ -58,6 +77,32 @@ if (stack === "main") {
       "Rename everything in {camel,kebab,shout,snake,etc.}cases in your code base",
     import: "rnm",
   });
+
+  new GithubRepository("rpm", {
+    description: "RPM (Requests Per Minute) reporter in Go",
+    import: "rpm",
+    topics: ["http", "rpm"],
+  });
+
+  new GithubRepository("self-talk", {
+    description: "Talk to yourself",
+    homepageUrl: "https://notes.code2d.org",
+    import: "self-talk",
+    topics: [
+      "clean-architecture",
+      "firebase",
+      "note-taking",
+      "react",
+      "typescript",
+    ],
+  }).createReleaseEnvironment();
+
+  new GithubRepository("tasks", {
+    description: "Simple task management app",
+    homepageUrl: "https://tasks.code2d.org",
+    import: "tasks",
+    topics: ["firebase", "pwa", "task-manager", "web"],
+  }).createReleaseEnvironment();
 
   new GithubRepository("til", { description: "Today I learned" });
 } else if (stack === "mafty") {
