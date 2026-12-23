@@ -10,6 +10,13 @@ if (stack === "main") {
     import: "enable-homebrew",
   });
 
+  new GithubRepository("englia", {
+    description: "English dictionary for English learners",
+    homepageUrl: "https://englia.app/",
+    import: "englia",
+    pages: { buildType: "workflow" },
+  });
+
   new GithubRepository("gherkin2markdown", {
     description: "Gherkin to Markdown converter",
     import: "gherkin2markdown",
