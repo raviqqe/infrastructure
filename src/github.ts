@@ -42,8 +42,6 @@ const immutableReleasesArgs = (repository: Repository): local.CommandArgs => {
 };
 
 export class GithubRepository extends ComponentResource {
-  readonly repository: Repository;
-
   constructor(
     name: string,
     {
@@ -56,7 +54,7 @@ export class GithubRepository extends ComponentResource {
   ) {
     super("infrastructure:github:Repository", name, args, options);
 
-    this.repository = new Repository(
+    const repository = new Repository(
       name,
       { ...repositoryArgs, ...args, name },
       { parent: this },
@@ -68,7 +66,7 @@ export class GithubRepository extends ComponentResource {
         conditions: { refName: { excludes: [], includes: ["~ALL"] } },
         enforcement: "active",
         name: "commit-sign",
-        repository: this.repository.name,
+        repository: repository.name,
         rules: { requiredSignatures: true },
         target: "branch",
       },
@@ -77,20 +75,20 @@ export class GithubRepository extends ComponentResource {
 
     new RepositoryVulnerabilityAlerts(
       name,
-      { repository: this.repository.name },
+      { repository: repository.name },
       { deleteBeforeReplace: true, parent: this },
     );
 
     new local.Command(
       `${name}-immutable-releases`,
-      immutableReleasesArgs(this.repository),
+      immutableReleasesArgs(repository),
       { parent: this },
     );
 
     if (pages) {
       new RepositoryPages(
         name,
-        { ...pages, repository: this.repository.name },
+        { ...pages, repository: repository.name },
         { deleteBeforeReplace: true, parent: this },
       );
     }
