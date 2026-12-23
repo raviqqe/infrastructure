@@ -54,6 +54,7 @@ it("creates the resources of a repository under its component", async () => {
     [
       ["github:index/repository:Repository", "foo"],
       ["github:index/repositoryRuleset:RepositoryRuleset", "foo-commit-sign"],
+      ["github:index/repositoryRuleset:RepositoryRuleset", "foo-default"],
       [
         "github:index/repositoryVulnerabilityAlerts:RepositoryVulnerabilityAlerts",
         "foo",
@@ -78,6 +79,34 @@ it("creates the resources of a repository under its component", async () => {
   for (const { opts } of children) {
     assert.equal(opts.parent, component);
   }
+});
+
+it("protects the default branch", async () => {
+  const { registrations } = await renderRepository({});
+
+  assert.deepEqual(
+    registrations.find(({ name }) => name === "foo-default")?.inputs,
+    {
+      conditions: { refName: { excludes: [], includes: ["~DEFAULT_BRANCH"] } },
+      enforcement: "active",
+      name: "default",
+      repository: "foo",
+      rules: {
+        deletion: true,
+        nonFastForward: true,
+        requiredCodeScanning: {
+          requiredCodeScanningTools: [
+            {
+              alertsThreshold: "errors",
+              securityAlertsThreshold: "high_or_higher",
+              tool: "CodeQL",
+            },
+          ],
+        },
+      },
+      target: "branch",
+    },
+  );
 });
 
 it("enables Dependabot security updates after vulnerability alerts", async () => {
@@ -195,6 +224,15 @@ it("skips code scanning of a private repository", async () => {
   assert.equal(
     registrations.find(({ name }) => name === "foo-code-scanning"),
     undefined,
+  );
+});
+
+it("protects the default branch of a private repository without code scanning", async () => {
+  const { registrations } = await renderRepository({ visibility: "private" });
+
+  assert.deepEqual(
+    registrations.find(({ name }) => name === "foo-default")?.inputs.rules,
+    { deletion: true, nonFastForward: true },
   );
 });
 
