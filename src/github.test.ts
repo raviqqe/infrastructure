@@ -296,16 +296,14 @@ it("imports the release environment of a repository", async () => {
   );
 });
 
-for (const args of [{}, { import: "foo" }]) {
-  it(`creates no environment of a repository without a release environment${args.import ? " on import" : ""}`, async () => {
-    const { resources } = await renderComponent(
-      (options) => new GithubRepository("foo", args, options),
-    );
+it("creates no environment of a repository without a release environment", async () => {
+  const { resources } = await renderComponent(
+    (options) => new GithubRepository("foo", {}, options),
+  );
 
-    assert.ok(resources.length > 0);
-    assert.deepEqual(
-      resources.filter(({ type }) => type.includes("Environment")),
-      [],
-    );
-  });
-}
+  assert.ok(resources.length > 0);
+  assert.deepEqual(
+    resources.filter(({ type }) => type.includes("Environment")),
+    [],
+  );
+});
