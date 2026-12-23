@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { it } from "node:test";
 import { runtime } from "@pulumi/pulumi";
 
+const accountStacks = ["mafty", "onerpc"];
+
 const renderStack = async (stack: string) => {
   const resources: runtime.MockResourceArgs[] = [];
 
@@ -26,7 +28,7 @@ const renderStack = async (stack: string) => {
   return resources;
 };
 
-for (const stack of ["main", "mafty", "onerpc"]) {
+for (const stack of ["main", ...accountStacks]) {
   it(`requires signed commits on every branch of every repository in the ${stack} stack`, async () => {
     const resources = await renderStack(stack);
     const repositories = resources
@@ -64,7 +66,7 @@ it("creates no AWS resources in the main stack", async () => {
   );
 });
 
-for (const stack of ["mafty", "onerpc"]) {
+for (const stack of accountStacks) {
   it(`creates only the ${stack} repository and its AWS account in the ${stack} stack`, async () => {
     assert.deepEqual(
       (await renderStack(stack))
