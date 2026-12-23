@@ -13,12 +13,11 @@ import {
 export class AwsAccount extends ComponentResource {
   constructor(
     name: string,
-    args: { accountId: string; repository: Repository },
+    { accountId, repository }: { accountId: string; repository: Repository },
     options?: ComponentResourceOptions,
   ) {
-    super("infrastructure:aws:Account", name, args, options);
+    super("infrastructure:aws:Account", name, {}, options);
 
-    const { accountId, repository } = args;
     const owner = getUserOutput({ username: "raviqqe" }, { parent: this });
     const region = getRegionOutput({}, { parent: this }).region;
 

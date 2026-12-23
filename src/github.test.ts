@@ -7,7 +7,9 @@ import {
 } from "@pulumi/pulumi";
 import { GithubRepository } from "./github.ts";
 
-it("keeps the identity of resources moved from the stack into a component", async () => {
+const renderRepository = async (
+  args: ConstructorParameters<typeof GithubRepository>[1],
+) => {
   const resources: ResourceTransformationArgs[] = [];
 
   await runtime.setMocks(
@@ -20,19 +22,23 @@ it("keeps the identity of resources moved from the stack into a component", asyn
     true,
   );
 
-  const component = new GithubRepository(
-    "foo",
-    { description: "Foo" },
-    {
-      transformations: [
-        (resource) => {
-          resources.push(resource);
-          return undefined;
-        },
-      ],
-    },
-  );
+  const component = new GithubRepository("foo", args, {
+    transformations: [
+      (resource) => {
+        resources.push(resource);
+        return undefined;
+      },
+    ],
+  });
   await runtime.disconnect();
+
+  return { component, resources };
+};
+
+it("keeps the identity of resources moved from the stack into a component", async () => {
+  const { component, resources } = await renderRepository({
+    description: "Foo",
+  });
 
   const children = resources.filter(({ resource }) => resource !== component);
 
@@ -55,31 +61,9 @@ it("keeps the identity of resources moved from the stack into a component", asyn
 });
 
 it("enables GitHub Pages of a repository", async () => {
-  const resources: ResourceTransformationArgs[] = [];
-
-  await runtime.setMocks(
-    {
-      call: ({ inputs }) => inputs,
-      newResource: ({ inputs, name }) => ({ id: name, state: inputs }),
-    },
-    "infrastructure",
-    "main",
-    true,
-  );
-
-  const component = new GithubRepository(
-    "foo",
-    { pages: { buildType: "workflow" } },
-    {
-      transformations: [
-        (resource) => {
-          resources.push(resource);
-          return undefined;
-        },
-      ],
-    },
-  );
-  await runtime.disconnect();
+  const { component, resources } = await renderRepository({
+    pages: { buildType: "workflow" },
+  });
 
   assert.partialDeepStrictEqual(
     resources.find(
