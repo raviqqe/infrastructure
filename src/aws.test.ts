@@ -71,6 +71,15 @@ it("allows the CDK role to assume only the CDK bootstrap roles", () => {
   );
 });
 
+it("looks up the repository named after the component", () => {
+  assert.deepEqual(
+    calls.find(
+      ({ token }) => token === "github:index/getRepository:getRepository",
+    )?.inputs,
+    { name: "foo" },
+  );
+});
+
 it("allows only the release environment of the repository to assume the CDK role", () => {
   assert.deepEqual(
     JSON.parse(
@@ -97,6 +106,22 @@ it("allows only the release environment of the repository to assume the CDK role
         },
       ],
     },
+  );
+});
+
+it("stores secrets in the release environment", () => {
+  assert.deepEqual(
+    resources
+      .filter(
+        ({ type }) =>
+          type ===
+          "github:index/actionsEnvironmentSecret:ActionsEnvironmentSecret",
+      )
+      .map(({ inputs, name }) => [name, inputs.environment]),
+    [
+      ["foo-aws-account-id", "release"],
+      ["foo-aws-role", "release"],
+    ],
   );
 });
 

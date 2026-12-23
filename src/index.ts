@@ -27,6 +27,7 @@ if (stack === "main") {
   new GithubRepository("piccat", {
     description: "pick + cat = piccat",
     homepageUrl: "https://raviqqe.com/piccat/piccat",
+    releasePolicyImport: "piccat:release:70736200",
   });
 
   new GithubRepository("til", { description: "Today I learned" });

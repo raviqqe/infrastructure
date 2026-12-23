@@ -1,11 +1,16 @@
 import { local } from "@pulumi/command";
 import {
+  ActionsRepositoryPermissions,
   Repository,
   type RepositoryArgs,
+  RepositoryDependabotSecurityUpdates,
+  RepositoryEnvironment,
+  RepositoryEnvironmentDeploymentPolicy,
   RepositoryPages,
   type RepositoryPagesArgs,
   RepositoryRuleset,
   RepositoryVulnerabilityAlerts,
+  WorkflowRepositoryPermissions,
 } from "@pulumi/github";
 import {
   ComponentResource,
@@ -42,23 +47,25 @@ const immutableReleasesArgs = (repository: Repository): local.CommandArgs => {
 };
 
 export class GithubRepository extends ComponentResource {
-  readonly repository: Repository;
+  readonly releaseEnvironment: RepositoryEnvironment;
 
   constructor(
     name: string,
     {
       import: importId,
       pages,
+      releasePolicyImport,
       ...args
     }: Omit<RepositoryArgs, "name" | "pages"> & {
       import?: string;
       pages?: Omit<RepositoryPagesArgs, "repository">;
+      releasePolicyImport?: string;
     },
     options?: ComponentResourceOptions,
   ) {
     super("infrastructure:github:Repository", name, args, options);
 
-    this.repository = new Repository(
+    const repository = new Repository(
       name,
       { ...repositoryArgs, ...args, name },
       { import: importId, parent: this },
@@ -70,29 +77,82 @@ export class GithubRepository extends ComponentResource {
         conditions: { refName: { excludes: [], includes: ["~ALL"] } },
         enforcement: "active",
         name: "commit-sign",
-        repository: this.repository.name,
+        repository: repository.name,
         rules: { requiredSignatures: true },
         target: "branch",
       },
       { parent: this },
     );
 
-    new RepositoryVulnerabilityAlerts(
+    const vulnerabilityAlerts = new RepositoryVulnerabilityAlerts(
       name,
-      { repository: this.repository.name },
+      { repository: repository.name },
       { deleteBeforeReplace: true, import: importId, parent: this },
+    );
+
+    new RepositoryDependabotSecurityUpdates(
+      name,
+      { enabled: true, repository: repository.name },
+      {
+        deleteBeforeReplace: true,
+        dependsOn: vulnerabilityAlerts,
+        parent: this,
+      },
+    );
+
+    new ActionsRepositoryPermissions(
+      name,
+      {
+        allowedActions: "all",
+        repository: repository.name,
+        shaPinningRequired: true,
+      },
+      { parent: this },
+    );
+
+    new WorkflowRepositoryPermissions(
+      name,
+      {
+        canApprovePullRequestReviews: false,
+        defaultWorkflowPermissions: "read",
+        repository: repository.name,
+      },
+      { parent: this },
     );
 
     new local.Command(
       `${name}-immutable-releases`,
-      immutableReleasesArgs(this.repository),
+      immutableReleasesArgs(repository),
       { parent: this },
+    );
+
+    this.releaseEnvironment = new RepositoryEnvironment(
+      `${name}-release`,
+      {
+        deploymentBranchPolicy: {
+          customBranchPolicies: true,
+          protectedBranches: false,
+        },
+        environment: "release",
+        repository: repository.name,
+      },
+      { parent: this },
+    );
+
+    new RepositoryEnvironmentDeploymentPolicy(
+      `${name}-release-main`,
+      {
+        branchPattern: "main",
+        environment: this.releaseEnvironment.environment,
+        repository: repository.name,
+      },
+      { import: releasePolicyImport, parent: this },
     );
 
     if (pages) {
       new RepositoryPages(
         name,
-        { ...pages, repository: this.repository.name },
+        { ...pages, repository: repository.name },
         { deleteBeforeReplace: true, import: importId, parent: this },
       );
     }

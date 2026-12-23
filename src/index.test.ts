@@ -50,6 +50,10 @@ it("requires signed commits on every branch of every repository", async () => {
       target: "branch",
     });
   }
+  assert.deepEqual(
+    resources.filter(({ type }) => type.split(":").includes("aws")),
+    [],
+  );
 });
 
 it("creates only the AWS account of a repository named after a stack", async () => {
@@ -60,10 +64,5 @@ it("creates only the AWS account of a repository named after a stack", async () 
       .filter(({ custom }) => !custom)
       .map(({ name, type }) => [type, name]),
     [["infrastructure:aws:Account", "foo"]],
-  );
-  assert.ok(
-    !resources.some(
-      ({ type }) => type === "github:index/repository:Repository",
-    ),
   );
 });
