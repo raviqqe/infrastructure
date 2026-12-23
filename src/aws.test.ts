@@ -109,6 +109,22 @@ it("allows only the release environment of the repository to assume the CDK role
   );
 });
 
+it("stores secrets in the release environment", () => {
+  assert.deepEqual(
+    resources
+      .filter(
+        ({ type }) =>
+          type ===
+          "github:index/actionsEnvironmentSecret:ActionsEnvironmentSecret",
+      )
+      .map(({ inputs, name }) => [name, inputs.environment]),
+    [
+      ["foo-aws-account-id", "release"],
+      ["foo-aws-role", "release"],
+    ],
+  );
+});
+
 it("uses the given provider for all AWS resources and invocations", () => {
   const providers = [
     ...resources.filter(({ type }) => type.startsWith("aws:")),
