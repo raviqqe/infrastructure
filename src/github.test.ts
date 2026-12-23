@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import {
-  type ResourceTransformationArgs,
-  rootStackResource,
-  runtime,
-} from "@pulumi/pulumi";
+import { type ResourceTransformationArgs, runtime } from "@pulumi/pulumi";
 import { GithubRepository } from "./github.ts";
 
 const renderRepository = async (
@@ -35,7 +31,7 @@ const renderRepository = async (
   return { component, resources };
 };
 
-it("keeps the identity of resources moved from the stack into a component", async () => {
+it("creates the resources of a repository under its component", async () => {
   const { component, resources } = await renderRepository({
     description: "Foo",
   });
@@ -56,7 +52,6 @@ it("keeps the identity of resources moved from the stack into a component", asyn
   );
   for (const { opts } of children) {
     assert.equal(opts.parent, component);
-    assert.deepEqual(opts.aliases, [{ parent: rootStackResource }]);
   }
 });
 
