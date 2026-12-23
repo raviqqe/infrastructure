@@ -255,23 +255,6 @@ it("allows only the main branch to deploy to the release environment", async () 
   );
 });
 
-it("enables GitHub Pages of a repository", async () => {
-  const { component, resources } = await renderRepository({
-    pages: { buildType: "workflow" },
-  });
-
-  assert.partialDeepStrictEqual(
-    resources.find(
-      ({ type }) => type === "github:index/repositoryPages:RepositoryPages",
-    ),
-    {
-      name: "foo",
-      opts: { deleteBeforeReplace: true, parent: component },
-      props: { buildType: "workflow" },
-    },
-  );
-});
-
 it("imports the release environment of a repository", async () => {
   const { resources } = await renderRepository({
     hasReleaseEnvironment: true,
@@ -288,12 +271,29 @@ it("imports the release environment of a repository", async () => {
 });
 
 it("creates no release environment by default", async () => {
-  const { component, resources } = await renderRepository({ import: "foo" });
+  const { component, resources } = await renderRepository({});
 
   assert.equal(component.releaseEnvironment, undefined);
   assert.ok(resources.length > 0);
   assert.deepEqual(
     resources.filter(({ type }) => type.includes("Environment")),
     [],
+  );
+});
+
+it("enables GitHub Pages of a repository", async () => {
+  const { component, resources } = await renderRepository({
+    pages: { buildType: "workflow" },
+  });
+
+  assert.partialDeepStrictEqual(
+    resources.find(
+      ({ type }) => type === "github:index/repositoryPages:RepositoryPages",
+    ),
+    {
+      name: "foo",
+      opts: { deleteBeforeReplace: true, parent: component },
+      props: { buildType: "workflow" },
+    },
   );
 });
