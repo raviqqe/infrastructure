@@ -40,13 +40,13 @@ before(async () => {
     true,
   );
 
+  const repository = new Repository("foo", { name: "foo" });
+  const provider = new Provider("foo", { region: "us-west-2" });
+
   new AwsAccount(
     "foo",
-    {
-      accountId: "123456789012",
-      repository: new Repository("foo", { name: "foo" }),
-    },
-    { provider: new Provider("foo", { region: "us-west-2" }) },
+    { accountId: "123456789012", repository },
+    { provider },
   );
   await runtime.disconnect();
 });
