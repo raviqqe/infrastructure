@@ -1,17 +1,10 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import {
-  type ComponentResourceOptions,
-  type ResourceTransformationArgs,
-  runtime,
-} from "@pulumi/pulumi";
-import {
-  GithubRepository,
-  GithubRepositoryWithReleaseEnvironment,
-} from "./github.ts";
+import { type ResourceTransformationArgs, runtime } from "@pulumi/pulumi";
+import { GithubRepository } from "./github.ts";
 
-const renderComponent = async <Component extends GithubRepository>(
-  createComponent: (options: ComponentResourceOptions) => Component,
+const renderRepository = async (
+  args: ConstructorParameters<typeof GithubRepository>[1],
 ) => {
   const registrations: runtime.MockResourceArgs[] = [];
   const resources: ResourceTransformationArgs[] = [];
@@ -36,7 +29,7 @@ const renderComponent = async <Component extends GithubRepository>(
     true,
   );
 
-  const component = createComponent({
+  const component = new GithubRepository("foo", args, {
     transformations: [
       (resource) => {
         resources.push(resource);
@@ -49,17 +42,10 @@ const renderComponent = async <Component extends GithubRepository>(
   return { component, registrations, resources };
 };
 
-const renderRepository = (
-  args: ConstructorParameters<typeof GithubRepository>[1],
-) =>
-  renderComponent(
-    (options) =>
-      new GithubRepositoryWithReleaseEnvironment("foo", args, options),
-  );
-
 it("creates the resources of a repository under its component", async () => {
   const { component, resources } = await renderRepository({
     description: "Foo",
+    hasReleaseEnvironment: true,
   });
 
   const children = resources.filter(({ resource }) => resource !== component);
@@ -231,7 +217,9 @@ it("creates a private repository without secret scanning", async () => {
 });
 
 it("allows only the main branch to deploy to the release environment", async () => {
-  const { component, resources } = await renderRepository({});
+  const { component, resources } = await renderRepository({
+    hasReleaseEnvironment: true,
+  });
 
   assert.partialDeepStrictEqual(
     resources.find(
@@ -261,7 +249,7 @@ it("allows only the main branch to deploy to the release environment", async () 
       opts: { parent: component },
       props: {
         branchPattern: "main",
-        environment: component.releaseEnvironment.environment,
+        environment: component.releaseEnvironment?.environment,
       },
     },
   );
@@ -285,7 +273,10 @@ it("enables GitHub Pages of a repository", async () => {
 });
 
 it("imports the release environment of a repository", async () => {
-  const { resources } = await renderRepository({ import: "foo" });
+  const { resources } = await renderRepository({
+    hasReleaseEnvironment: true,
+    import: "foo",
+  });
 
   assert.partialDeepStrictEqual(
     resources.find(
@@ -296,11 +287,10 @@ it("imports the release environment of a repository", async () => {
   );
 });
 
-it("creates no environment of a repository without a release environment", async () => {
-  const { resources } = await renderComponent(
-    (options) => new GithubRepository("foo", {}, options),
-  );
+it("creates no release environment by default", async () => {
+  const { component, resources } = await renderRepository({ import: "foo" });
 
+  assert.equal(component.releaseEnvironment, undefined);
   assert.ok(resources.length > 0);
   assert.deepEqual(
     resources.filter(({ type }) => type.includes("Environment")),
