@@ -65,7 +65,7 @@ export class GithubRepository extends ComponentResource {
     this.repository = new Repository(
       name,
       { ...repositoryArgs, ...args, name },
-      { parent: this },
+      { parent: this, protect: true },
     );
 
     new RepositoryRuleset(
