@@ -60,6 +60,14 @@ it("creates the resources of a repository under its component", async () => {
         "foo",
       ],
       ["command:local:Command", "foo-immutable-releases"],
+      [
+        "github:index/repositoryEnvironment:RepositoryEnvironment",
+        "foo-release",
+      ],
+      [
+        "github:index/repositoryEnvironmentDeploymentPolicy:RepositoryEnvironmentDeploymentPolicy",
+        "foo-release-main",
+      ],
     ],
   );
   for (const { opts } of children) {
@@ -141,9 +149,7 @@ it("enables GitHub Pages of a repository", async () => {
 });
 
 it("allows only the main branch to deploy to the release environment", async () => {
-  const { component, resources } = await renderRepository({
-    releaseEnvironment: true,
-  });
+  const { component, resources } = await renderRepository({});
 
   assert.partialDeepStrictEqual(
     resources.find(
@@ -173,7 +179,7 @@ it("allows only the main branch to deploy to the release environment", async () 
       opts: { parent: component },
       props: {
         branchPattern: "main",
-        environment: component.releaseEnvironment?.environment,
+        environment: component.releaseEnvironment.environment,
       },
     },
   );

@@ -2,13 +2,11 @@ import assert from "node:assert/strict";
 import { before, it } from "node:test";
 import { Provider } from "@pulumi/aws";
 import { Repository, RepositoryEnvironment } from "@pulumi/github";
-import { type ResourceTransformationArgs, runtime } from "@pulumi/pulumi";
+import { runtime } from "@pulumi/pulumi";
 import { AwsAccount } from "./aws.ts";
 
 const resources: runtime.MockResourceArgs[] = [];
 const calls: runtime.MockCallArgs[] = [];
-const transformedResources: ResourceTransformationArgs[] = [];
-let releaseEnvironment: RepositoryEnvironment;
 
 before(async () => {
   await runtime.setMocks(
@@ -45,26 +43,13 @@ before(async () => {
   );
 
   const repository = new Repository("foo", { name: "foo" });
-  const provider = new Provider("foo", { region: "us-west-2" });
-
-  releaseEnvironment = new RepositoryEnvironment("foo", {
-    environment: "release",
+  const releaseEnvironment = new RepositoryEnvironment("foo", {
+    environment: "foo",
     repository: repository.name,
   });
+  const provider = new Provider("foo", { region: "us-west-2" });
 
-  new AwsAccount(
-    "foo",
-    { releaseEnvironment, repository },
-    {
-      provider,
-      transformations: [
-        (resource) => {
-          transformedResources.push(resource);
-          return undefined;
-        },
-      ],
-    },
-  );
+  new AwsAccount("foo", { releaseEnvironment, repository }, { provider });
   await runtime.disconnect();
 });
 
@@ -119,18 +104,18 @@ it("allows only the release environment of the repository to assume the CDK role
   );
 });
 
-it("creates secrets after the release environment", () => {
+it("stores secrets in the given environment", () => {
   assert.deepEqual(
-    transformedResources
+    resources
       .filter(
         ({ type }) =>
           type ===
           "github:index/actionsEnvironmentSecret:ActionsEnvironmentSecret",
       )
-      .map(({ name, opts }) => [name, opts.dependsOn]),
+      .map(({ inputs, name }) => [name, inputs.environment]),
     [
-      ["foo-aws-account-id", [releaseEnvironment]],
-      ["foo-aws-role", [releaseEnvironment]],
+      ["foo-aws-account-id", "foo"],
+      ["foo-aws-role", "foo"],
     ],
   );
 });

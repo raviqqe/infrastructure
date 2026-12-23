@@ -18,7 +18,7 @@ export class AwsAccount extends ComponentResource {
       releaseEnvironment,
       repository,
     }: {
-      releaseEnvironment: RepositoryEnvironment | undefined;
+      releaseEnvironment: RepositoryEnvironment;
       repository: Repository;
     },
     options?: ComponentResourceOptions,
@@ -119,23 +119,23 @@ export class AwsAccount extends ComponentResource {
     new ActionsEnvironmentSecret(
       `${name}-aws-account-id`,
       {
-        environment: "release",
+        environment: releaseEnvironment.environment,
         repository: repository.name,
         secretName: "aws_account_id",
         value: accountId,
       },
-      { dependsOn: releaseEnvironment, parent: this },
+      { parent: this },
     );
 
     new ActionsEnvironmentSecret(
       `${name}-aws-role`,
       {
-        environment: "release",
+        environment: releaseEnvironment.environment,
         repository: repository.name,
         secretName: "aws_role",
         value: role.arn,
       },
-      { dependsOn: releaseEnvironment, parent: this },
+      { parent: this },
     );
 
     this.registerOutputs();
