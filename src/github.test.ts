@@ -53,3 +53,42 @@ it("keeps the identity of resources moved from the stack into a component", asyn
     assert.deepEqual(opts.aliases, [{ parent: rootStackResource }]);
   }
 });
+
+it("enables GitHub Pages of a repository", async () => {
+  const resources: ResourceTransformationArgs[] = [];
+
+  await runtime.setMocks(
+    {
+      call: ({ inputs }) => inputs,
+      newResource: ({ inputs, name }) => ({ id: name, state: inputs }),
+    },
+    "infrastructure",
+    "main",
+    true,
+  );
+
+  const component = new GithubRepository(
+    "foo",
+    { pages: { buildType: "workflow" } },
+    {
+      transformations: [
+        (resource) => {
+          resources.push(resource);
+          return undefined;
+        },
+      ],
+    },
+  );
+  await runtime.disconnect();
+
+  assert.partialDeepStrictEqual(
+    resources.find(
+      ({ type }) => type === "github:index/repositoryPages:RepositoryPages",
+    ),
+    {
+      name: "foo",
+      opts: { deleteBeforeReplace: true, parent: component },
+      props: { buildType: "workflow" },
+    },
+  );
+});

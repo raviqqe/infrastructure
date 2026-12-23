@@ -13,6 +13,8 @@ before(async () => {
       call: ({ inputs, token }) => {
         if (token === "aws:index/getCallerIdentity:getCallerIdentity") {
           return { accountId: "123456789012" };
+        } else if (token === "aws:index/getRegion:getRegion") {
+          return { region: "us-west-2" };
         } else if (token === "aws:iam/getPolicyDocument:getPolicyDocument") {
           return { json: JSON.stringify(inputs) };
         } else if (token === "github:index/getUser:getUser") {

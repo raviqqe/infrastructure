@@ -48,11 +48,11 @@ export class GithubRepository extends ComponentResource {
   constructor(
     name: string,
     {
-      importId,
+      import: importId,
       pages,
       ...args
-    }: Omit<RepositoryArgs, "name"> & {
-      importId?: string;
+    }: Omit<RepositoryArgs, "name" | "pages"> & {
+      import?: string;
       pages?: Omit<RepositoryPagesArgs, "repository">;
     },
     options?: ComponentResourceOptions,
