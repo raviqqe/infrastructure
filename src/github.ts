@@ -9,7 +9,6 @@ import {
   ComponentResource,
   type ComponentResourceOptions,
   interpolate,
-  rootStackResource,
 } from "@pulumi/pulumi";
 
 const repositoryArgs: RepositoryArgs = {
@@ -48,15 +47,10 @@ export class GithubRepository extends ComponentResource {
   ) {
     super("infrastructure:github:Repository", name, args, options);
 
-    const childOptions = {
-      aliases: [{ parent: rootStackResource }],
-      parent: this,
-    };
-
     const repository = new Repository(
       name,
       { ...repositoryArgs, ...args, name },
-      childOptions,
+      { parent: this },
     );
 
     new RepositoryRuleset(
@@ -69,19 +63,19 @@ export class GithubRepository extends ComponentResource {
         rules: { requiredSignatures: true },
         target: "branch",
       },
-      childOptions,
+      { parent: this },
     );
 
     new RepositoryVulnerabilityAlerts(
       name,
       { repository: repository.name },
-      { ...childOptions, deleteBeforeReplace: true },
+      { deleteBeforeReplace: true, parent: this },
     );
 
     new local.Command(
       `${name}-immutable-releases`,
       immutableReleasesArgs(repository),
-      childOptions,
+      { parent: this },
     );
 
     this.registerOutputs();
