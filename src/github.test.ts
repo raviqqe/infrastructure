@@ -47,12 +47,77 @@ it("creates the resources of a repository under its component", async () => {
         "github:index/repositoryVulnerabilityAlerts:RepositoryVulnerabilityAlerts",
         "foo",
       ],
+      [
+        "github:index/repositoryDependabotSecurityUpdates:RepositoryDependabotSecurityUpdates",
+        "foo",
+      ],
+      [
+        "github:index/actionsRepositoryPermissions:ActionsRepositoryPermissions",
+        "foo",
+      ],
+      [
+        "github:index/workflowRepositoryPermissions:WorkflowRepositoryPermissions",
+        "foo",
+      ],
       ["command:local:Command", "foo-immutable-releases"],
     ],
   );
   for (const { opts } of children) {
     assert.equal(opts.parent, component);
   }
+});
+
+it("enables Dependabot security updates after vulnerability alerts", async () => {
+  const { resources } = await renderRepository({});
+
+  const updates = resources.find(
+    ({ type }) =>
+      type ===
+      "github:index/repositoryDependabotSecurityUpdates:RepositoryDependabotSecurityUpdates",
+  );
+
+  assert.partialDeepStrictEqual(updates, {
+    opts: { deleteBeforeReplace: true },
+    props: { enabled: true },
+  });
+  assert.deepEqual(updates?.opts.dependsOn, [
+    resources.find(
+      ({ type }) =>
+        type ===
+        "github:index/repositoryVulnerabilityAlerts:RepositoryVulnerabilityAlerts",
+    )?.resource,
+  ]);
+});
+
+it("requires SHA pinning of all actions", async () => {
+  const { resources } = await renderRepository({});
+
+  assert.partialDeepStrictEqual(
+    resources.find(
+      ({ type }) =>
+        type ===
+        "github:index/actionsRepositoryPermissions:ActionsRepositoryPermissions",
+    ),
+    { props: { allowedActions: "all", shaPinningRequired: true } },
+  );
+});
+
+it("restricts default workflow permissions", async () => {
+  const { resources } = await renderRepository({});
+
+  assert.partialDeepStrictEqual(
+    resources.find(
+      ({ type }) =>
+        type ===
+        "github:index/workflowRepositoryPermissions:WorkflowRepositoryPermissions",
+    ),
+    {
+      props: {
+        canApprovePullRequestReviews: false,
+        defaultWorkflowPermissions: "read",
+      },
+    },
+  );
 });
 
 it("enables GitHub Pages of a repository", async () => {
@@ -68,6 +133,42 @@ it("enables GitHub Pages of a repository", async () => {
       name: "foo",
       opts: { deleteBeforeReplace: true, parent: component },
       props: { buildType: "workflow" },
+    },
+  );
+});
+
+it("allows only the main branch to deploy to the release environment", async () => {
+  const { component, resources } = await renderRepository({
+    releaseEnvironment: true,
+  });
+
+  assert.partialDeepStrictEqual(
+    resources.find(
+      ({ type }) =>
+        type === "github:index/repositoryEnvironment:RepositoryEnvironment",
+    ),
+    {
+      name: "foo-release",
+      opts: { parent: component },
+      props: {
+        deploymentBranchPolicy: {
+          customBranchPolicies: true,
+          protectedBranches: false,
+        },
+        environment: "release",
+      },
+    },
+  );
+  assert.partialDeepStrictEqual(
+    resources.find(
+      ({ type }) =>
+        type ===
+        "github:index/repositoryEnvironmentDeploymentPolicy:RepositoryEnvironmentDeploymentPolicy",
+    ),
+    {
+      name: "foo-release-main",
+      opts: { parent: component },
+      props: { branchPattern: "main" },
     },
   );
 });

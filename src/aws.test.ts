@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { before, it } from "node:test";
 import { Provider } from "@pulumi/aws";
-import { Repository } from "@pulumi/github";
-import { runtime } from "@pulumi/pulumi";
+import { Repository, RepositoryEnvironment } from "@pulumi/github";
+import { type ResourceTransformationArgs, runtime } from "@pulumi/pulumi";
 import { AwsAccount } from "./aws.ts";
 
 const resources: runtime.MockResourceArgs[] = [];
 const calls: runtime.MockCallArgs[] = [];
+const transformations: ResourceTransformationArgs[] = [];
+let releaseEnvironment: RepositoryEnvironment;
 
 before(async () => {
   await runtime.setMocks(
@@ -45,7 +47,24 @@ before(async () => {
   const repository = new Repository("foo", { name: "foo" });
   const provider = new Provider("foo", { region: "us-west-2" });
 
-  new AwsAccount("foo", { repository }, { provider });
+  releaseEnvironment = new RepositoryEnvironment("foo", {
+    environment: "release",
+    repository: repository.name,
+  });
+
+  new AwsAccount(
+    "foo",
+    { releaseEnvironment, repository },
+    {
+      provider,
+      transformations: [
+        (resource) => {
+          transformations.push(resource);
+          return undefined;
+        },
+      ],
+    },
+  );
   await runtime.disconnect();
 });
 
@@ -97,6 +116,22 @@ it("allows only the release environment of the repository to assume the CDK role
         },
       ],
     },
+  );
+});
+
+it("creates secrets after the release environment", () => {
+  assert.deepEqual(
+    transformations
+      .filter(
+        ({ type }) =>
+          type ===
+          "github:index/actionsEnvironmentSecret:ActionsEnvironmentSecret",
+      )
+      .map(({ name, opts }) => [name, opts.dependsOn]),
+    [
+      ["foo-aws-account-id", [releaseEnvironment]],
+      ["foo-aws-role", [releaseEnvironment]],
+    ],
   );
 });
 

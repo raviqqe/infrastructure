@@ -3,6 +3,7 @@ import {
   ActionsEnvironmentSecret,
   getUserOutput,
   type Repository,
+  type RepositoryEnvironment,
 } from "@pulumi/github";
 import {
   ComponentResource,
@@ -13,7 +14,13 @@ import {
 export class AwsAccount extends ComponentResource {
   constructor(
     name: string,
-    { repository }: { repository: Repository },
+    {
+      releaseEnvironment,
+      repository,
+    }: {
+      releaseEnvironment: RepositoryEnvironment | undefined;
+      repository: Repository;
+    },
     options?: ComponentResourceOptions,
   ) {
     super("infrastructure:aws:Account", name, {}, options);
@@ -117,7 +124,7 @@ export class AwsAccount extends ComponentResource {
         secretName: "aws_account_id",
         value: accountId,
       },
-      { parent: this },
+      { dependsOn: releaseEnvironment, parent: this },
     );
 
     new ActionsEnvironmentSecret(
@@ -128,7 +135,7 @@ export class AwsAccount extends ComponentResource {
         secretName: "aws_role",
         value: role.arn,
       },
-      { parent: this },
+      { dependsOn: releaseEnvironment, parent: this },
     );
 
     this.registerOutputs();

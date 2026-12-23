@@ -1,11 +1,16 @@
 import { local } from "@pulumi/command";
 import {
+  ActionsRepositoryPermissions,
   Repository,
   type RepositoryArgs,
+  RepositoryDependabotSecurityUpdates,
+  RepositoryEnvironment,
+  RepositoryEnvironmentDeploymentPolicy,
   RepositoryPages,
   type RepositoryPagesArgs,
   RepositoryRuleset,
   RepositoryVulnerabilityAlerts,
+  WorkflowRepositoryPermissions,
 } from "@pulumi/github";
 import {
   ComponentResource,
@@ -42,15 +47,20 @@ const immutableReleasesArgs = (repository: Repository): local.CommandArgs => {
 };
 
 export class GithubRepository extends ComponentResource {
+  readonly releaseEnvironment?: RepositoryEnvironment;
   readonly repository: Repository;
 
   constructor(
     name: string,
     {
       pages,
+      releaseEnvironment,
+      releasePolicyImport,
       ...args
     }: Omit<RepositoryArgs, "name" | "pages"> & {
       pages?: Omit<RepositoryPagesArgs, "repository">;
+      releaseEnvironment?: boolean;
+      releasePolicyImport?: string;
     },
     options?: ComponentResourceOptions,
   ) {
@@ -75,10 +85,40 @@ export class GithubRepository extends ComponentResource {
       { parent: this },
     );
 
-    new RepositoryVulnerabilityAlerts(
+    const vulnerabilityAlerts = new RepositoryVulnerabilityAlerts(
       name,
       { repository: this.repository.name },
       { deleteBeforeReplace: true, parent: this },
+    );
+
+    new RepositoryDependabotSecurityUpdates(
+      name,
+      { enabled: true, repository: this.repository.name },
+      {
+        deleteBeforeReplace: true,
+        dependsOn: vulnerabilityAlerts,
+        parent: this,
+      },
+    );
+
+    new ActionsRepositoryPermissions(
+      name,
+      {
+        allowedActions: "all",
+        repository: this.repository.name,
+        shaPinningRequired: true,
+      },
+      { parent: this },
+    );
+
+    new WorkflowRepositoryPermissions(
+      name,
+      {
+        canApprovePullRequestReviews: false,
+        defaultWorkflowPermissions: "read",
+        repository: this.repository.name,
+      },
+      { parent: this },
     );
 
     new local.Command(
@@ -92,6 +132,31 @@ export class GithubRepository extends ComponentResource {
         name,
         { ...pages, repository: this.repository.name },
         { deleteBeforeReplace: true, parent: this },
+      );
+    }
+
+    if (releaseEnvironment) {
+      this.releaseEnvironment = new RepositoryEnvironment(
+        `${name}-release`,
+        {
+          deploymentBranchPolicy: {
+            customBranchPolicies: true,
+            protectedBranches: false,
+          },
+          environment: "release",
+          repository: this.repository.name,
+        },
+        { parent: this },
+      );
+
+      new RepositoryEnvironmentDeploymentPolicy(
+        `${name}-release-main`,
+        {
+          branchPattern: "main",
+          environment: this.releaseEnvironment.environment,
+          repository: this.repository.name,
+        },
+        { import: releasePolicyImport, parent: this },
       );
     }
 
