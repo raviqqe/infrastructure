@@ -7,7 +7,7 @@ import { AwsAccount } from "./aws.ts";
 
 const resources: runtime.MockResourceArgs[] = [];
 const calls: runtime.MockCallArgs[] = [];
-const transformations: ResourceTransformationArgs[] = [];
+const transformedResources: ResourceTransformationArgs[] = [];
 let releaseEnvironment: RepositoryEnvironment;
 
 before(async () => {
@@ -59,7 +59,7 @@ before(async () => {
       provider,
       transformations: [
         (resource) => {
-          transformations.push(resource);
+          transformedResources.push(resource);
           return undefined;
         },
       ],
@@ -121,7 +121,7 @@ it("allows only the release environment of the repository to assume the CDK role
 
 it("creates secrets after the release environment", () => {
   assert.deepEqual(
-    transformations
+    transformedResources
       .filter(
         ({ type }) =>
           type ===

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { type ResourceTransformationArgs, runtime } from "@pulumi/pulumi";
+import {
+  output,
+  type ResourceTransformationArgs,
+  runtime,
+} from "@pulumi/pulumi";
 import { GithubRepository } from "./github.ts";
 
 const renderRepository = async (
@@ -70,23 +74,26 @@ it("creates the resources of a repository under its component", async () => {
 it("enables Dependabot security updates after vulnerability alerts", async () => {
   const { resources } = await renderRepository({});
 
-  const updates = resources.find(
-    ({ type }) =>
-      type ===
-      "github:index/repositoryDependabotSecurityUpdates:RepositoryDependabotSecurityUpdates",
-  );
-
-  assert.partialDeepStrictEqual(updates, {
-    opts: { deleteBeforeReplace: true },
-    props: { enabled: true },
-  });
-  assert.deepEqual(updates?.opts.dependsOn, [
+  assert.partialDeepStrictEqual(
     resources.find(
       ({ type }) =>
         type ===
-        "github:index/repositoryVulnerabilityAlerts:RepositoryVulnerabilityAlerts",
-    )?.resource,
-  ]);
+        "github:index/repositoryDependabotSecurityUpdates:RepositoryDependabotSecurityUpdates",
+    ),
+    {
+      opts: {
+        deleteBeforeReplace: true,
+        dependsOn: [
+          resources.find(
+            ({ type }) =>
+              type ===
+              "github:index/repositoryVulnerabilityAlerts:RepositoryVulnerabilityAlerts",
+          )?.resource,
+        ],
+      },
+      props: { enabled: true },
+    },
+  );
 });
 
 it("requires SHA pinning of all actions", async () => {
@@ -159,16 +166,22 @@ it("allows only the main branch to deploy to the release environment", async () 
       },
     },
   );
-  assert.partialDeepStrictEqual(
-    resources.find(
-      ({ type }) =>
-        type ===
-        "github:index/repositoryEnvironmentDeploymentPolicy:RepositoryEnvironmentDeploymentPolicy",
+
+  const policy = resources.find(
+    ({ type }) =>
+      type ===
+      "github:index/repositoryEnvironmentDeploymentPolicy:RepositoryEnvironmentDeploymentPolicy",
+  );
+
+  assert.partialDeepStrictEqual(policy, {
+    name: "foo-release-main",
+    opts: { parent: component },
+    props: { branchPattern: "main" },
+  });
+  assert.equal(
+    await new Promise((resolve) =>
+      output(policy?.props.environment).apply(resolve),
     ),
-    {
-      name: "foo-release-main",
-      opts: { parent: component },
-      props: { branchPattern: "main" },
-    },
+    "release",
   );
 });
