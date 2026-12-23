@@ -41,11 +41,26 @@ const repositoryArgs: RepositoryArgs = {
   webCommitSignoffRequired: true,
 };
 
+const apiCommand = (
+  repository: Repository,
+  method: string,
+  path: string,
+  body?: object,
+) =>
+  interpolate`curl --fail-with-body --silent --show-error --request ${method} --header "Authorization: Bearer $GH_TOKEN" ${body ? `--data '${JSON.stringify(body)}' ` : ""}https://api.github.com/repos/${repository.fullName}/${path}`;
+
 const immutableReleasesArgs = (repository: Repository): local.CommandArgs => {
   const command = (method: string) =>
-    interpolate`curl --fail-with-body --silent --show-error --request ${method} --header "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/${repository.fullName}/immutable-releases`;
+    apiCommand(repository, method, "immutable-releases");
 
   return { create: command("PUT"), delete: command("DELETE") };
+};
+
+const codeScanningArgs = (repository: Repository): local.CommandArgs => {
+  const command = (state: string) =>
+    apiCommand(repository, "PATCH", "code-scanning/default-setup", { state });
+
+  return { create: command("configured"), delete: command("not-configured") };
 };
 
 export class GithubRepository extends ComponentResource {
@@ -123,6 +138,10 @@ export class GithubRepository extends ComponentResource {
       immutableReleasesArgs(repository),
       { parent: this },
     );
+
+    new local.Command(`${name}-code-scanning`, codeScanningArgs(repository), {
+      parent: this,
+    });
 
     this.releaseEnvironment = new RepositoryEnvironment(
       `${name}-release`,
