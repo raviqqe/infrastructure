@@ -238,10 +238,8 @@ it("creates a private repository without secret scanning", async () => {
     visibility: "private",
   });
 
-  const repository = resources.find(
-    ({ type }) => type === "github:index/repository:Repository",
+  assert.partialDeepStrictEqual(
+    resources.find(({ type }) => type === "github:index/repository:Repository"),
+    { props: { securityAndAnalysis: undefined, visibility: "private" } },
   );
-
-  assert.equal(repository?.props.visibility, "private");
-  assert.equal(repository?.props.securityAndAnalysis, undefined);
 });
