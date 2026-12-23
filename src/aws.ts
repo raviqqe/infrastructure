@@ -50,6 +50,7 @@ export class AwsAccount extends ComponentResource {
           importAccountId &&
           `arn:aws:iam::${importAccountId}:oidc-provider/token.actions.githubusercontent.com`,
         parent: this,
+        protect: true,
       },
     );
 
