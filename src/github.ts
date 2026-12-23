@@ -151,13 +151,13 @@ export class GithubRepository extends ComponentResource {
       { parent: this },
     );
 
-    new local.Command(
-      `${name}-private-vulnerability-reporting`,
-      toggleArgs(this.repository, "private-vulnerability-reporting"),
-      { parent: this },
-    );
-
     if (args.visibility !== "private") {
+      new local.Command(
+        `${name}-private-vulnerability-reporting`,
+        toggleArgs(this.repository, "private-vulnerability-reporting"),
+        { parent: this },
+      );
+
       new local.Command(
         `${name}-code-scanning`,
         codeScanningArgs(this.repository),

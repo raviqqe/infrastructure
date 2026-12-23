@@ -186,6 +186,17 @@ it("enables code scanning", async () => {
   );
 });
 
+it("skips private vulnerability reporting of a private repository", async () => {
+  const { registrations } = await renderRepository({ visibility: "private" });
+
+  assert.equal(
+    registrations.find(
+      ({ name }) => name === "foo-private-vulnerability-reporting",
+    ),
+    undefined,
+  );
+});
+
 it("skips code scanning of a private repository", async () => {
   const { registrations } = await renderRepository({ visibility: "private" });
 
