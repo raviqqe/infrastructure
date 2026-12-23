@@ -1,8 +1,8 @@
 import { getCallerIdentityOutput, getRegionOutput, iam } from "@pulumi/aws";
 import {
   ActionsEnvironmentSecret,
+  getRepositoryOutput,
   getUserOutput,
-  type Repository,
 } from "@pulumi/github";
 import {
   ComponentResource,
@@ -11,16 +11,13 @@ import {
 } from "@pulumi/pulumi";
 
 export class AwsAccount extends ComponentResource {
-  constructor(
-    name: string,
-    { repository }: { repository: Repository },
-    options?: ComponentResourceOptions,
-  ) {
+  constructor(name: string, options?: ComponentResourceOptions) {
     super("infrastructure:aws:Account", name, {}, options);
 
     const accountId = getCallerIdentityOutput({}, { parent: this }).accountId;
     const owner = getUserOutput({ username: "raviqqe" }, { parent: this });
     const region = getRegionOutput({}, { parent: this }).region;
+    const repository = getRepositoryOutput({ name }, { parent: this });
 
     new iam.OpenIdConnectProvider(
       `${name}-pulumi`,

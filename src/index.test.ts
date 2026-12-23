@@ -2,32 +2,42 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { runtime } from "@pulumi/pulumi";
 
-it("requires signed commits on every branch of every repository", async () => {
-  const repositories: string[] = [];
-  const rulesets = new Map<string, unknown>();
+const renderStack = async (stack: string) => {
+  const resources: runtime.MockResourceArgs[] = [];
 
   await runtime.setMocks(
     {
       call: ({ inputs }) => inputs,
-      newResource: ({ inputs, name, type }) => {
-        if (type === "github:index/repository:Repository") {
-          repositories.push(name);
-        } else if (
-          type === "github:index/repositoryRuleset:RepositoryRuleset"
-        ) {
-          rulesets.set(name, inputs);
-        }
+      newResource: (resource) => {
+        resources.push(resource);
 
-        return { id: name, state: inputs };
+        return { id: resource.name, state: resource.inputs };
       },
     },
     "infrastructure",
-    "main",
+    stack,
     true,
   );
 
-  await import("./index.ts");
+  await import(`./index.ts?stack=${stack}`);
   await runtime.disconnect();
+
+  return resources;
+};
+
+it("requires signed commits on every branch of every repository", async () => {
+  const resources = await renderStack("main");
+  const repositories = resources
+    .filter(({ type }) => type === "github:index/repository:Repository")
+    .map(({ name }) => name);
+  const rulesets = new Map(
+    resources
+      .filter(
+        ({ type }) =>
+          type === "github:index/repositoryRuleset:RepositoryRuleset",
+      )
+      .map(({ inputs, name }) => [name, inputs]),
+  );
 
   assert.ok(repositories.length > 0);
   for (const repository of repositories) {
@@ -40,4 +50,20 @@ it("requires signed commits on every branch of every repository", async () => {
       target: "branch",
     });
   }
+});
+
+it("creates only the AWS account of a repository named after a stack", async () => {
+  const resources = await renderStack("foo");
+
+  assert.deepEqual(
+    resources
+      .filter(({ custom }) => !custom)
+      .map(({ name, type }) => [type, name]),
+    [["infrastructure:aws:Account", "foo"]],
+  );
+  assert.ok(
+    !resources.some(
+      ({ type }) => type === "github:index/repository:Repository",
+    ),
+  );
 });

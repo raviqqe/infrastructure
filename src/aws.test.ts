@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { before, it } from "node:test";
 import { Provider } from "@pulumi/aws";
-import { Repository } from "@pulumi/github";
 import { runtime } from "@pulumi/pulumi";
 import { AwsAccount } from "./aws.ts";
 
@@ -22,6 +21,8 @@ before(async () => {
           call.token === "aws:iam/getPolicyDocument:getPolicyDocument"
         ) {
           return { json: JSON.stringify(call.inputs) };
+        } else if (call.token === "github:index/getRepository:getRepository") {
+          return { name: call.inputs.name, repoId: 2 };
         } else if (call.token === "github:index/getUser:getUser") {
           return { id: "1", login: call.inputs.username };
         }
@@ -33,7 +34,7 @@ before(async () => {
 
         return {
           id: resource.name,
-          state: { ...resource.inputs, arn: `arn:${resource.name}`, repoId: 2 },
+          state: { ...resource.inputs, arn: `arn:${resource.name}` },
         };
       },
     },
@@ -42,10 +43,9 @@ before(async () => {
     true,
   );
 
-  const repository = new Repository("foo", { name: "foo" });
   const provider = new Provider("foo", { region: "us-west-2" });
 
-  new AwsAccount("foo", { repository }, { provider });
+  new AwsAccount("foo", { provider });
   await runtime.disconnect();
 });
 
