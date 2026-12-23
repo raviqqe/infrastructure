@@ -39,7 +39,9 @@ const immutableReleasesArgs = (repository: Repository): local.CommandArgs => {
   return { create: command("PUT"), delete: command("DELETE") };
 };
 
-for (const { aws, import: id, pages, ...args } of [
+const owner = await getUser({ username: "raviqqe" });
+
+for (const { aws, import: importId, pages, ...args } of [
   {
     aws: { region: "us-west-2" },
     description: "The router-less serverless RPC framework for TypeScript",
@@ -66,7 +68,7 @@ for (const { aws, import: id, pages, ...args } of [
   const repository = new Repository(
     args.name,
     { ...repositoryArgs, ...args },
-    { import: id },
+    { import: importId },
   );
 
   new RepositoryRuleset(`${args.name}-commit-sign`, {
@@ -81,7 +83,7 @@ for (const { aws, import: id, pages, ...args } of [
   new RepositoryVulnerabilityAlerts(
     args.name,
     { repository: repository.name },
-    { deleteBeforeReplace: true, import: id },
+    { deleteBeforeReplace: true, import: importId },
   );
 
   new local.Command(
@@ -93,14 +95,13 @@ for (const { aws, import: id, pages, ...args } of [
     new RepositoryPages(
       args.name,
       { ...pages, repository: repository.name },
-      { import: id },
+      { deleteBeforeReplace: true, import: importId },
     );
   }
 
   if (aws) {
     const provider = new Provider(args.name, aws);
     const { accountId } = await getCallerIdentity({}, { provider });
-    const owner = await getUser({ username: "raviqqe" });
 
     new iam.OpenIdConnectProvider(
       `${args.name}-pulumi`,
@@ -115,7 +116,7 @@ for (const { aws, import: id, pages, ...args } of [
       },
     );
 
-    const oidcProvider = new iam.OpenIdConnectProvider(
+    const githubOidcProvider = new iam.OpenIdConnectProvider(
       `${args.name}-github`,
       {
         clientIdLists: ["sts.amazonaws.com"],
@@ -178,7 +179,7 @@ for (const { aws, import: id, pages, ...args } of [
                   },
                 ],
                 principals: [
-                  { identifiers: [oidcProvider.arn], type: "Federated" },
+                  { identifiers: [githubOidcProvider.arn], type: "Federated" },
                 ],
               },
             ],

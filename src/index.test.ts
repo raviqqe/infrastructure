@@ -4,13 +4,16 @@ import { runtime } from "@pulumi/pulumi";
 
 const repositories: string[] = [];
 const rulesets = new Map<string, unknown>();
+const policies = new Map<string, unknown>();
 const assumeRolePolicies = new Map<string, unknown>();
 
 before(async () => {
   await runtime.setMocks(
     {
       call: ({ inputs, token }) => {
-        if (token === "aws:iam/getPolicyDocument:getPolicyDocument") {
+        if (token === "aws:index/getCallerIdentity:getCallerIdentity") {
+          return { accountId: "123456789012" };
+        } else if (token === "aws:iam/getPolicyDocument:getPolicyDocument") {
           return { json: JSON.stringify(inputs) };
         } else if (token === "github:index/getUser:getUser") {
           return { id: "1", login: inputs.username };
@@ -21,21 +24,20 @@ before(async () => {
       newResource: ({ inputs, name, type }) => {
         if (type === "github:index/repository:Repository") {
           repositories.push(name);
-
-          return { id: name, state: { ...inputs, repoId: 2 } };
         } else if (
           type === "github:index/repositoryRuleset:RepositoryRuleset"
         ) {
           rulesets.set(name, inputs);
-        } else if (
-          type === "aws:iam/openIdConnectProvider:OpenIdConnectProvider"
-        ) {
-          return { id: name, state: { ...inputs, arn: `arn:${name}` } };
+        } else if (type === "aws:iam/policy:Policy") {
+          policies.set(name, JSON.parse(inputs.policy));
         } else if (type === "aws:iam/role:Role") {
           assumeRolePolicies.set(name, JSON.parse(inputs.assumeRolePolicy));
         }
 
-        return { id: name, state: inputs };
+        return {
+          id: name,
+          state: { ...inputs, arn: `arn:${name}`, repoId: 2 },
+        };
       },
     },
     "infrastructure",
@@ -59,6 +61,22 @@ it("requires signed commits on every branch of every repository", () => {
       target: "branch",
     });
   }
+});
+
+it("allows the CDK role of onerpc to assume only the CDK bootstrap roles", () => {
+  assert.deepEqual(policies.get("onerpc-cdk"), {
+    statements: [
+      {
+        actions: ["sts:AssumeRole"],
+        resources: [
+          "arn:aws:iam::123456789012:role/cdk-hnb659fds-deploy-role-123456789012-us-west-2",
+          "arn:aws:iam::123456789012:role/cdk-hnb659fds-file-publishing-role-123456789012-us-west-2",
+          "arn:aws:iam::123456789012:role/cdk-hnb659fds-image-publishing-role-123456789012-us-west-2",
+          "arn:aws:iam::123456789012:role/cdk-hnb659fds-lookup-role-123456789012-us-west-2",
+        ],
+      },
+    ],
+  });
 });
 
 it("allows only the release environment of onerpc to assume its CDK role", () => {
