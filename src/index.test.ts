@@ -84,8 +84,6 @@ it("keeps the mafty repository private without secret scanning", async () => {
     ({ type }) => type === "github:index/repository:Repository",
   );
 
-  assert.partialDeepStrictEqual(repository, {
-    inputs: { visibility: "private" },
-  });
+  assert.equal(repository?.inputs.visibility, "private");
   assert.equal(repository?.inputs.securityAndAnalysis, undefined);
 });
