@@ -11,32 +11,38 @@ if (stack === "main") {
     import: "muffet",
     pages: { buildType: "workflow" },
     topics: ["golang", "linter", "website"],
-  });
+  }).createReleaseEnvironment();
 
   new GithubRepository("oxlint-config", {
     description: "Oxlint configuration",
-  });
+  }).createReleaseEnvironment();
 
   new GithubRepository("piccat", {
     description: "pick + cat = piccat",
     homepageUrl: "https://raviqqe.com/piccat/piccat",
-  });
+  }).createReleaseEnvironment();
 
   new GithubRepository("til", { description: "Today I learned" });
 } else if (stack === "mafty") {
-  const { releaseEnvironment, repository } = new GithubRepository("mafty", {
+  const githubRepository = new GithubRepository("mafty", {
     pages: { buildType: "workflow" },
     visibility: "private",
   });
 
-  new AwsAccount("mafty", { releaseEnvironment, repository });
+  new AwsAccount("mafty", {
+    releaseEnvironment: githubRepository.createReleaseEnvironment(),
+    repository: githubRepository.repository,
+  });
 } else if (stack === "onerpc") {
-  const { releaseEnvironment, repository } = new GithubRepository("onerpc", {
+  const githubRepository = new GithubRepository("onerpc", {
     description: "The router-less serverless RPC framework for TypeScript",
     homepageUrl: "https://raviqqe.github.io/onerpc",
     pages: { buildType: "workflow" },
     topics: ["aws-lambda", "edge-computing", "nextjs", "rpc", "typescript"],
   });
 
-  new AwsAccount("onerpc", { releaseEnvironment, repository });
+  new AwsAccount("onerpc", {
+    releaseEnvironment: githubRepository.createReleaseEnvironment(),
+    repository: githubRepository.repository,
+  });
 }

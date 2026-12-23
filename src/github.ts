@@ -60,8 +60,8 @@ const codeScanningArgs = (repository: Repository): local.CommandArgs => {
 };
 
 export class GithubRepository extends ComponentResource {
-  readonly releaseEnvironment: RepositoryEnvironment;
   readonly repository: Repository;
+  readonly #name: string;
 
   constructor(
     name: string,
@@ -77,6 +77,7 @@ export class GithubRepository extends ComponentResource {
   ) {
     super("infrastructure:github:Repository", name, args, options);
 
+    this.#name = name;
     this.repository = new Repository(
       name,
       {
@@ -163,29 +164,6 @@ export class GithubRepository extends ComponentResource {
       );
     }
 
-    this.releaseEnvironment = new RepositoryEnvironment(
-      `${name}-release`,
-      {
-        deploymentBranchPolicy: {
-          customBranchPolicies: true,
-          protectedBranches: false,
-        },
-        environment: "release",
-        repository: this.repository.name,
-      },
-      { import: importId && `${importId}:release`, parent: this },
-    );
-
-    new RepositoryEnvironmentDeploymentPolicy(
-      `${name}-release-main`,
-      {
-        branchPattern: "main",
-        environment: this.releaseEnvironment.environment,
-        repository: this.repository.name,
-      },
-      { parent: this },
-    );
-
     if (pages) {
       new RepositoryPages(
         name,
@@ -195,5 +173,32 @@ export class GithubRepository extends ComponentResource {
     }
 
     this.registerOutputs();
+  }
+
+  createReleaseEnvironment(): RepositoryEnvironment {
+    const environment = new RepositoryEnvironment(
+      `${this.#name}-release`,
+      {
+        deploymentBranchPolicy: {
+          customBranchPolicies: true,
+          protectedBranches: false,
+        },
+        environment: "release",
+        repository: this.repository.name,
+      },
+      { parent: this },
+    );
+
+    new RepositoryEnvironmentDeploymentPolicy(
+      `${this.#name}-release-main`,
+      {
+        branchPattern: "main",
+        environment: environment.environment,
+        repository: this.repository.name,
+      },
+      { parent: this },
+    );
+
+    return environment;
   }
 }

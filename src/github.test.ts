@@ -73,14 +73,6 @@ it("creates the resources of a repository under its component", async () => {
       ["command:local:Command", "foo-immutable-releases"],
       ["command:local:Command", "foo-private-vulnerability-reporting"],
       ["command:local:Command", "foo-code-scanning"],
-      [
-        "github:index/repositoryEnvironment:RepositoryEnvironment",
-        "foo-release",
-      ],
-      [
-        "github:index/repositoryEnvironmentDeploymentPolicy:RepositoryEnvironmentDeploymentPolicy",
-        "foo-release-main",
-      ],
     ],
   );
   for (const { opts } of children) {
@@ -217,6 +209,7 @@ it("creates a private repository without secret scanning", async () => {
 
 it("allows only the main branch to deploy to the release environment", async () => {
   const { component, resources } = await renderRepository({});
+  const { environment } = component.createReleaseEnvironment();
 
   assert.partialDeepStrictEqual(
     resources.find(
@@ -246,7 +239,7 @@ it("allows only the main branch to deploy to the release environment", async () 
       opts: { parent: component },
       props: {
         branchPattern: "main",
-        environment: component.releaseEnvironment.environment,
+        environment,
       },
     },
   );
