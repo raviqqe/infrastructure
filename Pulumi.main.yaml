@@ -1,3 +1,2 @@
 environment:
-  - aws-login/onerpc
   - infrastructure/github

@@ -39,11 +39,26 @@ const repositoryArgs: RepositoryArgs = {
   webCommitSignoffRequired: true,
 };
 
+const apiCommand = (
+  repository: Repository,
+  method: string,
+  path: string,
+  body?: object,
+) =>
+  interpolate`curl --fail-with-body --silent --show-error --request ${method} --header "Authorization: Bearer $GH_TOKEN" ${body ? `--data '${JSON.stringify(body)}' ` : ""}https://api.github.com/repos/${repository.fullName}/${path}`;
+
 const immutableReleasesArgs = (repository: Repository): local.CommandArgs => {
   const command = (method: string) =>
-    interpolate`curl --fail-with-body --silent --show-error --request ${method} --header "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/${repository.fullName}/immutable-releases`;
+    apiCommand(repository, method, "immutable-releases");
 
   return { create: command("PUT"), delete: command("DELETE") };
+};
+
+const codeScanningArgs = (repository: Repository): local.CommandArgs => {
+  const command = (state: string) =>
+    apiCommand(repository, "PATCH", "code-scanning/default-setup", { state });
+
+  return { create: command("configured"), delete: command("not-configured") };
 };
 
 export class GithubRepository extends ComponentResource {
@@ -54,11 +69,9 @@ export class GithubRepository extends ComponentResource {
     name: string,
     {
       pages,
-      releasePolicyImport,
       ...args
     }: Omit<RepositoryArgs, "name" | "pages"> & {
       pages?: Omit<RepositoryPagesArgs, "repository">;
-      releasePolicyImport?: string;
     },
     options?: ComponentResourceOptions,
   ) {
@@ -67,7 +80,7 @@ export class GithubRepository extends ComponentResource {
     this.repository = new Repository(
       name,
       { ...repositoryArgs, ...args, name },
-      { parent: this },
+      { parent: this, protect: true },
     );
 
     new RepositoryRuleset(
@@ -125,6 +138,12 @@ export class GithubRepository extends ComponentResource {
       { parent: this },
     );
 
+    new local.Command(
+      `${name}-code-scanning`,
+      codeScanningArgs(this.repository),
+      { parent: this },
+    );
+
     this.releaseEnvironment = new RepositoryEnvironment(
       `${name}-release`,
       {
@@ -145,7 +164,7 @@ export class GithubRepository extends ComponentResource {
         environment: this.releaseEnvironment.environment,
         repository: this.repository.name,
       },
-      { import: releasePolicyImport, parent: this },
+      { parent: this },
     );
 
     if (pages) {

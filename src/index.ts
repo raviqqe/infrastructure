@@ -1,25 +1,27 @@
-import { Provider } from "@pulumi/aws";
+import { getStack } from "@pulumi/pulumi";
 import { AwsAccount } from "./aws.ts";
 import { GithubRepository } from "./github.ts";
 
-{
+const stack = getStack();
+
+if (stack === "main") {
+  new GithubRepository("oxlint-config", {
+    description: "Oxlint configuration",
+  });
+
+  new GithubRepository("piccat", {
+    description: "pick + cat = piccat",
+    homepageUrl: "https://raviqqe.com/piccat/piccat",
+  });
+
+  new GithubRepository("til", { description: "Today I learned" });
+} else if (stack === "onerpc") {
   const { releaseEnvironment, repository } = new GithubRepository("onerpc", {
     description: "The router-less serverless RPC framework for TypeScript",
     homepageUrl: "https://raviqqe.github.io/onerpc",
     pages: { buildType: "workflow" },
     topics: ["aws-lambda", "edge-computing", "nextjs", "rpc", "typescript"],
   });
-  const provider = new Provider("onerpc", { region: "us-west-2" });
 
-  new AwsAccount("onerpc", { releaseEnvironment, repository }, { provider });
+  new AwsAccount("onerpc", { releaseEnvironment, repository });
 }
-
-new GithubRepository("oxlint-config", { description: "Oxlint configuration" });
-
-new GithubRepository("piccat", {
-  description: "pick + cat = piccat",
-  homepageUrl: "https://raviqqe.com/piccat/piccat",
-  releasePolicyImport: "piccat:release:70736200",
-});
-
-new GithubRepository("til", { description: "Today I learned" });

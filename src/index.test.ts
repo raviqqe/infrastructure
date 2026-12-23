@@ -1,43 +1,78 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { it } from "node:test";
 import { runtime } from "@pulumi/pulumi";
 
-it("requires signed commits on every branch of every repository", async () => {
-  const repositories: string[] = [];
-  const rulesets = new Map<string, unknown>();
+const renderStack = async (stack: string) => {
+  const resources: runtime.MockResourceArgs[] = [];
 
   await runtime.setMocks(
     {
       call: ({ inputs }) => inputs,
-      newResource: ({ inputs, name, type }) => {
-        if (type === "github:index/repository:Repository") {
-          repositories.push(name);
-        } else if (
-          type === "github:index/repositoryRuleset:RepositoryRuleset"
-        ) {
-          rulesets.set(name, inputs);
-        }
+      newResource: (resource) => {
+        resources.push(resource);
 
-        return { id: name, state: inputs };
+        return { id: resource.name, state: resource.inputs };
       },
     },
     "infrastructure",
-    "main",
+    stack,
     true,
   );
 
-  await import("./index.ts");
+  await import(`./index.ts?${randomUUID()}`);
   await runtime.disconnect();
 
-  assert.ok(repositories.length > 0);
-  for (const repository of repositories) {
-    assert.deepEqual(rulesets.get(`${repository}-commit-sign`), {
-      conditions: { refName: { excludes: [], includes: ["~ALL"] } },
-      enforcement: "active",
-      name: "commit-sign",
-      repository,
-      rules: { requiredSignatures: true },
-      target: "branch",
-    });
-  }
+  return resources;
+};
+
+for (const stack of ["main", "onerpc"]) {
+  it(`requires signed commits on every branch of every repository in the ${stack} stack`, async () => {
+    const resources = await renderStack(stack);
+    const repositories = resources
+      .filter(({ type }) => type === "github:index/repository:Repository")
+      .map(({ name }) => name);
+    const rulesets = new Map(
+      resources
+        .filter(
+          ({ type }) =>
+            type === "github:index/repositoryRuleset:RepositoryRuleset",
+        )
+        .map(({ inputs, name }) => [name, inputs]),
+    );
+
+    assert.ok(repositories.length > 0);
+    for (const repository of repositories) {
+      assert.deepEqual(rulesets.get(`${repository}-commit-sign`), {
+        conditions: { refName: { excludes: [], includes: ["~ALL"] } },
+        enforcement: "active",
+        name: "commit-sign",
+        repository,
+        rules: { requiredSignatures: true },
+        target: "branch",
+      });
+    }
+  });
+}
+
+it("creates no AWS resources in the main stack", async () => {
+  assert.deepEqual(
+    (await renderStack("main")).filter(({ type }) =>
+      type.split(":").includes("aws"),
+    ),
+    [],
+  );
+});
+
+it("creates only the onerpc repository and its AWS account in the onerpc stack", async () => {
+  assert.deepEqual(
+    (await renderStack("onerpc"))
+      .filter(({ custom }) => !custom)
+      .map(({ name, type }) => [type, name])
+      .sort(),
+    [
+      ["infrastructure:aws:Account", "onerpc"],
+      ["infrastructure:github:Repository", "onerpc"],
+    ],
+  );
 });

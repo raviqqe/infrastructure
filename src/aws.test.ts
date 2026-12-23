@@ -93,7 +93,7 @@ it("allows only the release environment of the repository to assume the CDK role
             },
             {
               test: "StringEquals",
-              values: ["repo:raviqqe@1/foo@2:environment:release"],
+              values: ["repo:raviqqe@1/foo@2:environment:bar"],
               variable: "token.actions.githubusercontent.com:sub",
             },
           ],

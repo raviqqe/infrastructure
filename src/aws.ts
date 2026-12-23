@@ -92,7 +92,7 @@ export class AwsAccount extends ComponentResource {
                   {
                     test: "StringEquals",
                     values: [
-                      interpolate`repo:${owner.login}@${owner.id}/${repository.name}@${repository.repoId}:environment:release`,
+                      interpolate`repo:${owner.login}@${owner.id}/${repository.name}@${repository.repoId}:environment:${releaseEnvironment.environment}`,
                     ],
                     variable: "token.actions.githubusercontent.com:sub",
                   },
