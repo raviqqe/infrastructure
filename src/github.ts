@@ -142,11 +142,13 @@ export class GithubRepository extends ComponentResource {
       { parent: this },
     );
 
-    new local.Command(
-      `${name}-code-scanning`,
-      codeScanningArgs(this.repository),
-      { parent: this },
-    );
+    if (args.visibility !== "private") {
+      new local.Command(
+        `${name}-code-scanning`,
+        codeScanningArgs(this.repository),
+        { parent: this },
+      );
+    }
 
     this.releaseEnvironment = new RepositoryEnvironment(
       `${name}-release`,

@@ -169,6 +169,15 @@ it("enables code scanning", async () => {
   );
 });
 
+it("skips code scanning of a private repository", async () => {
+  const { registrations } = await renderRepository({ visibility: "private" });
+
+  assert.equal(
+    registrations.find(({ name }) => name === "foo-code-scanning"),
+    undefined,
+  );
+});
+
 it("allows only the main branch to deploy to the release environment", async () => {
   const { component, resources } = await renderRepository({});
 
