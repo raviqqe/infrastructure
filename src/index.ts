@@ -24,17 +24,17 @@ if (stack === "main") {
 
   new GithubRepository("til", { description: "Today I learned" });
 } else if (stack === "mafty") {
-  const component = new GithubRepository("mafty", {
+  const githubRepository = new GithubRepository("mafty", {
     pages: { buildType: "workflow" },
     visibility: "private",
   });
 
   new AwsAccount("mafty", {
-    releaseEnvironment: component.createReleaseEnvironment(),
-    repository: component.repository,
+    releaseEnvironment: githubRepository.createReleaseEnvironment(),
+    repository: githubRepository.repository,
   });
 } else if (stack === "onerpc") {
-  const component = new GithubRepository("onerpc", {
+  const githubRepository = new GithubRepository("onerpc", {
     description: "The router-less serverless RPC framework for TypeScript",
     homepageUrl: "https://raviqqe.github.io/onerpc",
     pages: { buildType: "workflow" },
@@ -42,7 +42,7 @@ if (stack === "main") {
   });
 
   new AwsAccount("onerpc", {
-    releaseEnvironment: component.createReleaseEnvironment(),
-    repository: component.repository,
+    releaseEnvironment: githubRepository.createReleaseEnvironment(),
+    repository: githubRepository.repository,
   });
 }
