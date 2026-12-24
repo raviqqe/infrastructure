@@ -13,7 +13,7 @@
     "@pulumi/aws": "^7.58.0",
     "@pulumi/command": "^1.3.0",
     "@pulumi/github": "^6.15.1",
-    "@pulumi/pulumi": "^3.281.0"
+    "@pulumi/pulumi": "^3.282.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
