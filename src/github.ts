@@ -80,10 +80,7 @@ export class GithubOrganization extends ComponentResource {
 
   constructor(
     name: string,
-    {
-      import: importId,
-      ...args
-    }: OrganizationSettingsArgs & { import?: string },
+    args: OrganizationSettingsArgs,
     options?: ComponentResourceOptions,
   ) {
     super("infrastructure:github:Organization", name, args, {
@@ -99,11 +96,7 @@ export class GithubOrganization extends ComponentResource {
     this.tokenVariable = `${name.replaceAll("-", "_").toUpperCase()}_GH_TOKEN`;
 
     // Deletion of the settings resets the billing email address.
-    new OrganizationSettings(name, args, {
-      import: importId,
-      parent: this,
-      protect: true,
-    });
+    new OrganizationSettings(name, args, { parent: this, protect: true });
 
     this.registerOutputs();
   }
@@ -117,13 +110,11 @@ export class GithubRepository extends ComponentResource {
     name: string,
     {
       codeScanning = true,
-      import: importId,
       organization,
       pages,
       ...args
     }: Omit<RepositoryArgs, "name" | "pages"> & {
       codeScanning?: boolean;
-      import?: string;
       organization?: GithubOrganization;
       pages?: Omit<RepositoryPagesArgs, "repository">;
     },
@@ -152,7 +143,7 @@ export class GithubRepository extends ComponentResource {
         ...args,
         name,
       },
-      { import: importId, parent: this, protect: true },
+      { parent: this, protect: true },
     );
 
     new RepositoryRuleset(
@@ -200,7 +191,7 @@ export class GithubRepository extends ComponentResource {
     const vulnerabilityAlerts = new RepositoryVulnerabilityAlerts(
       name,
       { repository: this.repository.name },
-      { deleteBeforeReplace: true, import: importId, parent: this },
+      { deleteBeforeReplace: true, parent: this },
     );
 
     new RepositoryDependabotSecurityUpdates(
@@ -263,7 +254,7 @@ export class GithubRepository extends ComponentResource {
       new RepositoryPages(
         name,
         { ...pages, repository: this.repository.name },
-        { deleteBeforeReplace: true, import: importId, parent: this },
+        { deleteBeforeReplace: true, parent: this },
       );
     }
 

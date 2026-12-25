@@ -52,14 +52,12 @@ const renderRepository = (
   args: ConstructorParameters<typeof GithubRepository>[1],
 ) => render((options) => new GithubRepository("foo", args, options));
 
-const renderOrganization = (
-  args?: Partial<ConstructorParameters<typeof GithubOrganization>[1]>,
-) =>
+const renderOrganization = () =>
   render(
     (options) =>
       new GithubOrganization(
         "foo-org",
-        { billingEmail: "foo@example.com", ...args },
+        { billingEmail: "foo@example.com" },
         options,
       ),
   );
@@ -354,33 +352,8 @@ it("skips only code scanning of a repository without supported languages", async
   );
 });
 
-it("imports only a repository, its vulnerability alerts and GitHub Pages", async () => {
-  const { component, registrations } = await renderRepository({
-    import: "bar",
-    pages: { buildType: "workflow" },
-  });
-  component.createReleaseEnvironment();
-  await runtime.disconnect();
-
-  assert.deepEqual(
-    registrations
-      .filter(({ id }) => id)
-      .map(({ id, name, type }) => [type, name, id])
-      .sort(),
-    [
-      ["github:index/repository:Repository", "foo", "bar"],
-      ["github:index/repositoryPages:RepositoryPages", "foo", "bar"],
-      [
-        "github:index/repositoryVulnerabilityAlerts:RepositoryVulnerabilityAlerts",
-        "foo",
-        "bar",
-      ],
-    ],
-  );
-});
-
 it("manages the settings of an organization", async () => {
-  const { component, resources } = await renderOrganization({ import: "42" });
+  const { component, resources } = await renderOrganization();
 
   assert.partialDeepStrictEqual(
     resources.find(
@@ -389,7 +362,7 @@ it("manages the settings of an organization", async () => {
     ),
     {
       name: "foo-org",
-      opts: { import: "42", parent: component, protect: true },
+      opts: { parent: component, protect: true },
       props: { billingEmail: "foo@example.com" },
     },
   );
