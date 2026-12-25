@@ -128,14 +128,12 @@ if (stack === "main") {
     billingEmail: "raviqqe@gmail.com",
     blog: "https://cloe-lang.org",
     description: "The timeless functional programming language",
-    import: "34500169",
     name: "Cloe programming language",
   });
 
   new GithubRepository("cloe", {
     description: "Cloe programming language",
     homepageUrl: "https://cloe-lang.org",
-    import: "cloe",
     organization: cloeLang,
     pages: { buildType: "legacy", source: { branch: "gh-pages", path: "/" } },
     topics: [
@@ -152,7 +150,6 @@ if (stack === "main") {
   new GithubRepository("doc", {
     description: "Documentation of Cloe programming language",
     homepageUrl: "https://cloe-lang.org",
-    import: "doc",
     organization: cloeLang,
     pages: { buildType: "workflow", cname: "cloe-lang.org" },
     topics: ["documentation", "offline"],
@@ -161,34 +158,29 @@ if (stack === "main") {
   new GithubRepository("examples", {
     codeScanning: false,
     description: "Example command written in Cloe programming language",
-    import: "examples",
     organization: cloeLang,
   });
 
   new GithubRepository("icon", {
     description: "Icon of Cloe programming language",
-    import: "icon",
     organization: cloeLang,
     topics: ["icon", "svg"],
   });
 
   const einLang = new GithubOrganization("ein-lang", {
     billingEmail: "raviqqe@gmail.com",
-    import: "45730007",
     location: "On the Internet",
     name: "Ein programming language",
   });
 
   new GithubRepository("core", {
     description: "Standard library for Ein programming language",
-    import: "core",
     organization: einLang,
   });
 
   new GithubRepository("ein", {
     description: "The functional programming language for scalable development",
     homepageUrl: "https://ein-lang.org",
-    import: "ein",
     organization: einLang,
     pages: {
       buildType: "legacy",
@@ -200,31 +192,27 @@ if (stack === "main") {
 
   new GithubRepository("ein.vim", {
     codeScanning: false,
-    import: "ein.vim",
     organization: einLang,
   });
 
-  new GithubRepository("eir", { import: "eir", organization: einLang });
+  new GithubRepository("eir", { organization: einLang });
 
-  new GithubRepository("os", { import: "os", organization: einLang });
+  new GithubRepository("os", { organization: einLang });
 
   new GithubRepository("sample-dependency-package", {
     codeScanning: false,
     description: "Sample dependency package for testing",
-    import: "sample-dependency-package",
     organization: einLang,
   });
 
   new GithubRepository("sample-package", {
     codeScanning: false,
     description: "Sample package for testing",
-    import: "sample-package",
     organization: einLang,
   });
 
   const penLang = new GithubOrganization("pen-lang", {
     billingEmail: "raviqqe@gmail.com",
-    import: "79775055",
     name: "Pen programming language",
   });
 
@@ -232,7 +220,6 @@ if (stack === "main") {
     description:
       "The parallel, concurrent, and functional programming language for scalable software development",
     homepageUrl: "https://pen-lang.org",
-    import: "pen",
     organization: penLang,
     pages: { buildType: "workflow", cname: "pen-lang.org" },
     topics: [
@@ -249,7 +236,6 @@ if (stack === "main") {
 
   new GithubRepository("pen.vim", {
     codeScanning: false,
-    import: "pen.vim",
     organization: penLang,
   });
 } else if (stack === "mafty") {
