@@ -3,13 +3,14 @@ import { AwsAccount } from "./aws.ts";
 import { GcpProject } from "./gcp.ts";
 import { GithubOrganization, GithubRepository } from "./github.ts";
 
-const firebaseRoles = [
+const firebaseHostingRoles = [
   "datastore.indexAdmin",
   "firebasehosting.admin",
   "firebaserules.admin",
   "serviceusage.apiKeysViewer",
   "serviceusage.serviceUsageConsumer",
 ];
+
 const stack = getStack();
 
 if (stack === "main") {
@@ -112,7 +113,7 @@ if (stack === "main") {
     project: "pomodoro-b3526",
     releaseEnvironment: pomodoro.createReleaseEnvironment(),
     repository: pomodoro.repository,
-    roles: firebaseRoles,
+    roles: firebaseHostingRoles,
   });
 
   new GithubRepository("prompt-engine", {}).createReleaseEnvironment();
@@ -148,7 +149,11 @@ if (stack === "main") {
     project: "self-talk-3097a",
     releaseEnvironment: selfTalk.createReleaseEnvironment(),
     repository: selfTalk.repository,
-    roles: [...firebaseRoles, "firebasestorage.viewer", "storage.bucketViewer"],
+    roles: [
+      ...firebaseHostingRoles,
+      "firebasestorage.viewer",
+      "storage.bucketViewer",
+    ],
   });
 
   const tasks = new GithubRepository("tasks", {
@@ -162,7 +167,7 @@ if (stack === "main") {
     project: "tasks-3e65d",
     releaseEnvironment: tasks.createReleaseEnvironment(),
     repository: tasks.repository,
-    roles: firebaseRoles,
+    roles: firebaseHostingRoles,
   });
 
   new GithubRepository("til", { description: "Today I learned" });
