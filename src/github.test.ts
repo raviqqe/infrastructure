@@ -373,6 +373,9 @@ it("skips only code scanning of a repository without supported languages", async
       ({ name }) => name === "foo-private-vulnerability-reporting",
     ),
   );
+  assert.ok(
+    registrations.some(({ name }) => name === "foo-fork-pull-request-approval"),
+  );
 });
 
 it("manages the settings of an organization", async () => {

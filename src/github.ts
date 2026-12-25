@@ -59,22 +59,6 @@ const toggleArgs = (
   return { create: command("PUT"), delete: command("DELETE") };
 };
 
-const codeScanningArgs = (
-  repository: Repository,
-  tokenVariable: string,
-): local.CommandArgs => {
-  const command = (state: string) =>
-    apiCommand(
-      repository,
-      tokenVariable,
-      "PATCH",
-      "code-scanning/default-setup",
-      { state },
-    );
-
-  return { create: command("configured"), delete: command("not-configured") };
-};
-
 const forkPullRequestApprovalArgs = (
   repository: Repository,
   tokenVariable: string,
@@ -93,6 +77,22 @@ const forkPullRequestApprovalArgs = (
     create: command("all_external_contributors"),
     delete: command("first_time_contributors"),
   };
+};
+
+const codeScanningArgs = (
+  repository: Repository,
+  tokenVariable: string,
+): local.CommandArgs => {
+  const command = (state: string) =>
+    apiCommand(
+      repository,
+      tokenVariable,
+      "PATCH",
+      "code-scanning/default-setup",
+      { state },
+    );
+
+  return { create: command("configured"), delete: command("not-configured") };
 };
 
 export class GithubOrganization extends ComponentResource {
