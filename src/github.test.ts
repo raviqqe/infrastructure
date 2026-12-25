@@ -107,6 +107,7 @@ it("creates the resources of a repository under its component", async () => {
       ],
       ["command:local:Command", "foo-immutable-releases"],
       ["command:local:Command", "foo-private-vulnerability-reporting"],
+      ["command:local:Command", "foo-fork-pull-request-approval"],
       ["command:local:Command", "foo-code-scanning"],
     ],
   );
@@ -229,6 +230,19 @@ it("enables private vulnerability reporting", async () => {
   );
 });
 
+it("requires approval of workflow runs for all external contributors", async () => {
+  const { registrations } = await renderRepository({});
+
+  assert.deepEqual(
+    registrations.find(({ name }) => name === "foo-fork-pull-request-approval")
+      ?.inputs,
+    {
+      create: `curl --fail-with-body --silent --show-error --request PUT --header "Authorization: Bearer $GH_TOKEN" --data '{"approval_policy":"all_external_contributors"}' https://api.github.com/repos/raviqqe/foo/actions/permissions/fork-pr-contributor-approval`,
+      delete: `curl --fail-with-body --silent --show-error --request PUT --header "Authorization: Bearer $GH_TOKEN" --data '{"approval_policy":"first_time_contributors"}' https://api.github.com/repos/raviqqe/foo/actions/permissions/fork-pr-contributor-approval`,
+    },
+  );
+});
+
 it("enables code scanning", async () => {
   const { registrations } = await renderRepository({});
 
@@ -248,6 +262,15 @@ it("skips private vulnerability reporting of a private repository", async () => 
     registrations.find(
       ({ name }) => name === "foo-private-vulnerability-reporting",
     ),
+    undefined,
+  );
+});
+
+it("skips approval of workflow runs of a private repository", async () => {
+  const { registrations } = await renderRepository({ visibility: "private" });
+
+  assert.equal(
+    registrations.find(({ name }) => name === "foo-fork-pull-request-approval"),
     undefined,
   );
 });
@@ -350,6 +373,9 @@ it("skips only code scanning of a repository without supported languages", async
       ({ name }) => name === "foo-private-vulnerability-reporting",
     ),
   );
+  assert.ok(
+    registrations.some(({ name }) => name === "foo-fork-pull-request-approval"),
+  );
 });
 
 it("manages the settings of an organization", async () => {
@@ -405,7 +431,7 @@ it("calls the GitHub API with the token of an organization", async () => {
     ({ type }) => type === "command:local:Command",
   );
 
-  assert.equal(commands.length, 3);
+  assert.equal(commands.length, 4);
   for (const { inputs } of commands) {
     assert.match(inputs.create, /Bearer \$FOO_ORG_GH_TOKEN"/);
     assert.match(inputs.delete, /Bearer \$FOO_ORG_GH_TOKEN"/);

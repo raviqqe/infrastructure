@@ -59,6 +59,26 @@ const toggleArgs = (
   return { create: command("PUT"), delete: command("DELETE") };
 };
 
+const forkPullRequestApprovalArgs = (
+  repository: Repository,
+  tokenVariable: string,
+): local.CommandArgs => {
+  const command = (policy: string) =>
+    apiCommand(
+      repository,
+      tokenVariable,
+      "PUT",
+      "actions/permissions/fork-pr-contributor-approval",
+      // biome-ignore lint/style/useNamingConvention: External API
+      { approval_policy: policy },
+    );
+
+  return {
+    create: command("all_external_contributors"),
+    delete: command("first_time_contributors"),
+  };
+};
+
 const codeScanningArgs = (
   repository: Repository,
   tokenVariable: string,
@@ -238,6 +258,12 @@ export class GithubRepository extends ComponentResource {
           tokenVariable,
           "private-vulnerability-reporting",
         ),
+        { parent: this },
+      );
+
+      new local.Command(
+        `${name}-fork-pull-request-approval`,
+        forkPullRequestApprovalArgs(this.repository, tokenVariable),
         { parent: this },
       );
     }
