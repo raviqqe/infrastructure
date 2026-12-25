@@ -16,13 +16,11 @@ export class GcpProject extends ComponentResource {
   constructor(
     name: string,
     {
-      import: importing = false,
       project,
       releaseEnvironment,
       repository,
       roles,
     }: {
-      import?: boolean;
       project: string;
       releaseEnvironment: RepositoryEnvironment;
       repository: Repository;
@@ -46,8 +44,6 @@ export class GcpProject extends ComponentResource {
       },
     );
 
-    const importId = (id: string) => (importing ? id : undefined);
-
     const services = ["iam", "iamcredentials", "sts"].map(
       (service) =>
         new projects.Service(
@@ -60,14 +56,7 @@ export class GcpProject extends ComponentResource {
     const pool = new iam.WorkloadIdentityPool(
       `${name}-firebase-release`,
       { workloadIdentityPoolId: "firebase-release" },
-      {
-        dependsOn: services,
-        import: importId(
-          `projects/${project}/locations/global/workloadIdentityPools/firebase-release`,
-        ),
-        parent: this,
-        protect: true,
-      },
+      { dependsOn: services, parent: this, protect: true },
     );
 
     const githubOidcProvider = new iam.WorkloadIdentityPoolProvider(
@@ -89,25 +78,13 @@ export class GcpProject extends ComponentResource {
         workloadIdentityPoolId: pool.workloadIdentityPoolId,
         workloadIdentityPoolProviderId: "github",
       },
-      {
-        import: importId(
-          `projects/${project}/locations/global/workloadIdentityPools/firebase-release/providers/github`,
-        ),
-        parent: this,
-        protect: true,
-      },
+      { parent: this, protect: true },
     );
 
     const account = new serviceaccount.Account(
       `${name}-firebase-deploy`,
       { accountId: "firebase-deploy" },
-      {
-        dependsOn: services,
-        import: importId(
-          `projects/${project}/serviceAccounts/firebase-deploy@${project}.iam.gserviceaccount.com`,
-        ),
-        parent: this,
-      },
+      { dependsOn: services, parent: this },
     );
 
     new serviceaccount.IAMMember(
@@ -136,10 +113,7 @@ export class GcpProject extends ComponentResource {
         value: githubOidcProvider.name,
         variableName: "GCP_WORKLOAD_IDENTITY_PROVIDER",
       },
-      {
-        import: importId(`${name}:release:GCP_WORKLOAD_IDENTITY_PROVIDER`),
-        parent: this,
-      },
+      { parent: this },
     );
 
     this.registerOutputs();
