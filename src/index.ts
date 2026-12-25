@@ -1,5 +1,6 @@
 import { getStack } from "@pulumi/pulumi";
 import { AwsAccount } from "./aws.ts";
+import { GcpProject } from "./gcp.ts";
 import { GithubOrganization, GithubRepository } from "./github.ts";
 
 const stack = getStack();
@@ -9,11 +10,22 @@ if (stack === "main") {
     description: "GitHub Action to enable Homebrew in Ubuntu images",
   });
 
-  new GithubRepository("englia", {
+  const englia = new GithubRepository("englia", {
     description: "English dictionary for English learners",
     homepageUrl: "https://englia.app/",
     pages: { buildType: "workflow" },
-  }).createReleaseEnvironment();
+  });
+
+  new GcpProject("englia", {
+    project: "dictionary-d4b4f",
+    releaseEnvironment: englia.createReleaseEnvironment(),
+    repository: englia.repository,
+    roles: [
+      "datastore.indexAdmin",
+      "firebaserules.admin",
+      "serviceusage.serviceUsageConsumer",
+    ],
+  });
 
   new GithubRepository("eslint-config", {}).createReleaseEnvironment();
 
