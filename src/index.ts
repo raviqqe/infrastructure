@@ -13,7 +13,7 @@ if (stack === "main") {
     description: "English dictionary for English learners",
     homepageUrl: "https://englia.app/",
     pages: { buildType: "workflow" },
-  });
+  }).createReleaseEnvironment();
 
   new GithubRepository("eslint-config", {}).createReleaseEnvironment();
 
