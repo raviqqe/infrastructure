@@ -228,12 +228,6 @@ if (stack === "main") {
     name: "Pen programming language",
   });
 
-  new GithubRepository("homebrew-pen", {
-    homepageUrl: "https://pen-lang.org",
-    import: "homebrew-pen",
-    organization: penLang,
-  });
-
   new GithubRepository("pen", {
     description:
       "The parallel, concurrent, and functional programming language for scalable software development",
