@@ -3,6 +3,13 @@ import { AwsAccount } from "./aws.ts";
 import { GcpProject } from "./gcp.ts";
 import { GithubOrganization, GithubRepository } from "./github.ts";
 
+const firebaseRoles = [
+  "datastore.indexAdmin",
+  "firebasehosting.admin",
+  "firebaserules.admin",
+  "serviceusage.apiKeysViewer",
+  "serviceusage.serviceUsageConsumer",
+];
 const stack = getStack();
 
 if (stack === "main") {
@@ -94,11 +101,19 @@ if (stack === "main") {
     topics: ["syntax-highlighting", "typescript"],
   }).createReleaseEnvironment();
 
-  new GithubRepository("pomodoro", {
+  const pomodoro = new GithubRepository("pomodoro", {
     description: "Pomodoro timer with performance tracking",
     homepageUrl: "https://pomodoro.code2d.org",
     topics: ["pomodoro"],
-  }).createReleaseEnvironment();
+  });
+
+  new GcpProject("pomodoro", {
+    import: true,
+    project: "pomodoro-b3526",
+    releaseEnvironment: pomodoro.createReleaseEnvironment(),
+    repository: pomodoro.repository,
+    roles: firebaseRoles,
+  });
 
   new GithubRepository("prompt-engine", {}).createReleaseEnvironment();
 
@@ -116,7 +131,7 @@ if (stack === "main") {
     topics: ["http", "rpm"],
   });
 
-  new GithubRepository("self-talk", {
+  const selfTalk = new GithubRepository("self-talk", {
     description: "Talk to yourself",
     homepageUrl: "https://notes.code2d.org",
     topics: [
@@ -126,13 +141,29 @@ if (stack === "main") {
       "react",
       "typescript",
     ],
-  }).createReleaseEnvironment();
+  });
 
-  new GithubRepository("tasks", {
+  new GcpProject("self-talk", {
+    import: true,
+    project: "self-talk-3097a",
+    releaseEnvironment: selfTalk.createReleaseEnvironment(),
+    repository: selfTalk.repository,
+    roles: [...firebaseRoles, "firebasestorage.viewer", "storage.bucketViewer"],
+  });
+
+  const tasks = new GithubRepository("tasks", {
     description: "Simple task management app",
     homepageUrl: "https://tasks.code2d.org",
     topics: ["firebase", "pwa", "task-manager", "web"],
-  }).createReleaseEnvironment();
+  });
+
+  new GcpProject("tasks", {
+    import: true,
+    project: "tasks-3e65d",
+    releaseEnvironment: tasks.createReleaseEnvironment(),
+    repository: tasks.repository,
+    roles: firebaseRoles,
+  });
 
   new GithubRepository("til", { description: "Today I learned" });
 
