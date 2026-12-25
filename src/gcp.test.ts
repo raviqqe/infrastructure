@@ -174,3 +174,44 @@ it("stores the workload identity provider in the given environment", () => {
     },
   );
 });
+
+it("imports only identities and the variable of a repository", async () => {
+  const repository = new Repository("qux", { name: "qux" });
+
+  new GcpProject("qux", {
+    import: true,
+    project: "quux",
+    releaseEnvironment: new RepositoryEnvironment("qux", {
+      environment: "release",
+      repository: repository.name,
+    }),
+    repository,
+    roles: ["firebaserules.admin"],
+  });
+  await runtime.disconnect();
+
+  assert.deepEqual(
+    registrations
+      .filter(({ id }) => id)
+      .map(({ id, name }) => [name, id])
+      .sort(),
+    [
+      [
+        "qux-firebase-deploy",
+        "projects/quux/serviceAccounts/firebase-deploy@quux.iam.gserviceaccount.com",
+      ],
+      [
+        "qux-firebase-release",
+        "projects/quux/locations/global/workloadIdentityPools/firebase-release",
+      ],
+      [
+        "qux-gcp-workload-identity-provider",
+        "qux:release:GCP_WORKLOAD_IDENTITY_PROVIDER",
+      ],
+      [
+        "qux-github",
+        "projects/quux/locations/global/workloadIdentityPools/firebase-release/providers/github",
+      ],
+    ],
+  );
+});
