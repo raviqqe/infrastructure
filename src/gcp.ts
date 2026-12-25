@@ -44,8 +44,6 @@ export class GcpProject extends ComponentResource {
       },
     );
 
-    const owner = getUserOutput({ username: "raviqqe" }, { parent: this });
-
     const services = ["iam", "iamcredentials", "sts"].map(
       (service) =>
         new projects.Service(
@@ -61,11 +59,11 @@ export class GcpProject extends ComponentResource {
       { dependsOn: services, parent: this, protect: true },
     );
 
-    const provider = new iam.WorkloadIdentityPoolProvider(
+    const githubOidcProvider = new iam.WorkloadIdentityPoolProvider(
       `${name}-github`,
       {
         attributeCondition: all([
-          interpolate`assertion.repository_owner_id == '${owner.id}'`,
+          interpolate`assertion.repository_owner_id == '${getUserOutput({ username: "raviqqe" }, { parent: this }).id}'`,
           interpolate`assertion.repository_id == '${repository.repoId}'`,
           interpolate`assertion.environment == '${releaseEnvironment.environment}'`,
           "assertion.event_name == 'push'",
@@ -73,12 +71,7 @@ export class GcpProject extends ComponentResource {
           interpolate`assertion.workflow_ref == '${repository.fullName}/.github/workflows/release.yaml@refs/heads/main'`,
         ]).apply((conditions) => conditions.join(" && ")),
         attributeMapping: {
-          "attribute.environment": "assertion.environment",
-          "attribute.event_name": "assertion.event_name",
-          "attribute.owner_id": "assertion.repository_owner_id",
-          "attribute.ref": "assertion.ref",
           "attribute.repository_id": "assertion.repository_id",
-          "attribute.workflow_ref": "assertion.workflow_ref",
           "google.subject": "assertion.sub",
         },
         oidc: { issuerUri: "https://token.actions.githubusercontent.com" },
@@ -117,7 +110,7 @@ export class GcpProject extends ComponentResource {
       {
         environment: releaseEnvironment.environment,
         repository: repository.name,
-        value: provider.name,
+        value: githubOidcProvider.name,
         variableName: "GCP_WORKLOAD_IDENTITY_PROVIDER",
       },
       { parent: this },

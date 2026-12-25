@@ -118,12 +118,7 @@ it("accepts only the release workflow of the repository on the main branch", () 
       attributeCondition:
         "assertion.repository_owner_id == '1' && assertion.repository_id == '2' && assertion.environment == 'bar' && assertion.event_name == 'push' && assertion.ref == 'refs/heads/main' && assertion.workflow_ref == 'raviqqe/foo/.github/workflows/release.yaml@refs/heads/main'",
       attributeMapping: {
-        "attribute.environment": "assertion.environment",
-        "attribute.event_name": "assertion.event_name",
-        "attribute.owner_id": "assertion.repository_owner_id",
-        "attribute.ref": "assertion.ref",
         "attribute.repository_id": "assertion.repository_id",
-        "attribute.workflow_ref": "assertion.workflow_ref",
         "google.subject": "assertion.sub",
       },
       oidc: { issuerUri: "https://token.actions.githubusercontent.com" },
