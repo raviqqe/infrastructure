@@ -12,6 +12,8 @@ My infrastructure configuration in OpenTofu and Pulumi
   - Administration: read and write
   - Environments: read and write
   - Pages: read and write
+- Organization permissions
+  - Administration: read and write
 
 ## License
 

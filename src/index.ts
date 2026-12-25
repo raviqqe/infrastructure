@@ -1,6 +1,6 @@
 import { getStack } from "@pulumi/pulumi";
 import { AwsAccount } from "./aws.ts";
-import { GithubRepository } from "./github.ts";
+import { GithubOrganization, GithubRepository } from "./github.ts";
 
 const stack = getStack();
 
@@ -123,6 +123,135 @@ if (stack === "main") {
   }).createReleaseEnvironment();
 
   new GithubRepository("til", { description: "Today I learned" });
+
+  const cloeLang = new GithubOrganization("cloe-lang", {
+    billingEmail: "raviqqe@gmail.com",
+    blog: "https://cloe-lang.org",
+    description: "The timeless functional programming language",
+    import: "34500169",
+    name: "Cloe programming language",
+  });
+
+  new GithubRepository("cloe", {
+    description: "Cloe programming language",
+    homepageUrl: "https://cloe-lang.org",
+    import: "cloe",
+    organization: cloeLang,
+    pages: { buildType: "legacy", source: { branch: "gh-pages", path: "/" } },
+    topics: [
+      "asynchronous",
+      "concurrent",
+      "functional",
+      "language",
+      "lazy",
+      "parallel",
+      "reactive",
+    ],
+  });
+
+  new GithubRepository("doc", {
+    description: "Documentation of Cloe programming language",
+    homepageUrl: "https://cloe-lang.org",
+    import: "doc",
+    organization: cloeLang,
+    pages: { buildType: "workflow", cname: "cloe-lang.org" },
+    topics: ["documentation", "offline"],
+  });
+
+  new GithubRepository("examples", {
+    codeScanning: false,
+    description: "Example command written in Cloe programming language",
+    import: "examples",
+    organization: cloeLang,
+  });
+
+  new GithubRepository("icon", {
+    description: "Icon of Cloe programming language",
+    import: "icon",
+    organization: cloeLang,
+    topics: ["icon", "svg"],
+  });
+
+  const einLang = new GithubOrganization("ein-lang", {
+    billingEmail: "raviqqe@gmail.com",
+    import: "45730007",
+    location: "On the Internet",
+    name: "Ein programming language",
+  });
+
+  new GithubRepository("core", {
+    description: "Standard library for Ein programming language",
+    import: "core",
+    organization: einLang,
+  });
+
+  new GithubRepository("ein", {
+    description: "The functional programming language for scalable development",
+    homepageUrl: "https://ein-lang.org",
+    import: "ein",
+    organization: einLang,
+    pages: {
+      buildType: "legacy",
+      cname: "ein-lang.org",
+      source: { branch: "main", path: "/docs" },
+    },
+    topics: ["functional-programming", "language"],
+  });
+
+  new GithubRepository("ein.vim", {
+    codeScanning: false,
+    import: "ein.vim",
+    organization: einLang,
+  });
+
+  new GithubRepository("eir", { import: "eir", organization: einLang });
+
+  new GithubRepository("os", { import: "os", organization: einLang });
+
+  new GithubRepository("sample-dependency-package", {
+    codeScanning: false,
+    description: "Sample dependency package for testing",
+    import: "sample-dependency-package",
+    organization: einLang,
+  });
+
+  new GithubRepository("sample-package", {
+    codeScanning: false,
+    description: "Sample package for testing",
+    import: "sample-package",
+    organization: einLang,
+  });
+
+  const penLang = new GithubOrganization("pen-lang", {
+    billingEmail: "raviqqe@gmail.com",
+    import: "79775055",
+    name: "Pen programming language",
+  });
+
+  new GithubRepository("pen", {
+    description:
+      "The parallel, concurrent, and functional programming language for scalable software development",
+    homepageUrl: "https://pen-lang.org",
+    import: "pen",
+    organization: penLang,
+    pages: { buildType: "workflow", cname: "pen-lang.org" },
+    topics: [
+      "concurrency",
+      "functional",
+      "go",
+      "language",
+      "programming-language",
+      "rust",
+      "statically-typed",
+      "wasm",
+    ],
+  }).createReleaseEnvironment();
+
+  new GithubRepository("pen.vim", {
+    codeScanning: false,
+    import: "pen.vim",
+    organization: penLang,
+  });
 } else if (stack === "mafty") {
   const githubRepository = new GithubRepository("mafty", {
     pages: { buildType: "workflow" },

@@ -4,6 +4,7 @@ import { it } from "node:test";
 import { runtime } from "@pulumi/pulumi";
 
 const accountStacks = ["mafty", "onerpc"];
+const organizations = ["cloe-lang", "ein-lang", "pen-lang"];
 
 const renderStack = async (stack: string) => {
   const resources: runtime.MockResourceArgs[] = [];
@@ -21,6 +22,10 @@ const renderStack = async (stack: string) => {
     stack,
     true,
   );
+
+  for (const organization of organizations) {
+    runtime.setConfig(`infrastructure:${organization}-token`, "token");
+  }
 
   await import(`./index.ts?${randomUUID()}`);
   await runtime.disconnect();
@@ -88,4 +93,17 @@ it("keeps the mafty repository private without secret scanning", async () => {
 
   assert.equal(repository?.inputs.visibility, "private");
   assert.equal(repository?.inputs.securityAndAnalysis, undefined);
+});
+
+it("manages the settings of every organization in the main stack", async () => {
+  assert.deepEqual(
+    (await renderStack("main"))
+      .filter(
+        ({ type }) =>
+          type === "github:index/organizationSettings:OrganizationSettings",
+      )
+      .map(({ name }) => name)
+      .sort(),
+    organizations,
+  );
 });

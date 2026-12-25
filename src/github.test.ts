@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { type ResourceTransformationArgs, runtime } from "@pulumi/pulumi";
-import { GithubRepository } from "./github.ts";
+import {
+  type ComponentResourceOptions,
+  type ResourceTransformationArgs,
+  runtime,
+} from "@pulumi/pulumi";
+import { GithubOrganization, GithubRepository } from "./github.ts";
 
-const renderRepository = async (
-  args: ConstructorParameters<typeof GithubRepository>[1],
+const render = async <T>(
+  createComponent: (options: ComponentResourceOptions) => T,
 ) => {
   const registrations: runtime.MockResourceArgs[] = [];
   const resources: ResourceTransformationArgs[] = [];
@@ -29,7 +33,9 @@ const renderRepository = async (
     true,
   );
 
-  const component = new GithubRepository("foo", args, {
+  runtime.setConfig("infrastructure:foo-org-token", "token");
+
+  const component = createComponent({
     transformations: [
       (resource) => {
         resources.push(resource);
@@ -41,6 +47,36 @@ const renderRepository = async (
 
   return { component, registrations, resources };
 };
+
+const renderRepository = (
+  args: ConstructorParameters<typeof GithubRepository>[1],
+) => render((options) => new GithubRepository("foo", args, options));
+
+const renderOrganization = (
+  args?: Partial<ConstructorParameters<typeof GithubOrganization>[1]>,
+) =>
+  render(
+    (options) =>
+      new GithubOrganization(
+        "foo-org",
+        { billingEmail: "foo@example.com", ...args },
+        options,
+      ),
+  );
+
+const renderOrganizationRepository = () =>
+  render((options) => {
+    const organization = new GithubOrganization(
+      "foo-org",
+      { billingEmail: "foo@example.com" },
+      options,
+    );
+
+    return {
+      organization,
+      repository: new GithubRepository("foo", { organization }),
+    };
+  });
 
 it("creates the resources of a repository under its component", async () => {
   const { component, resources } = await renderRepository({
@@ -298,4 +334,107 @@ it("enables GitHub Pages of a repository", async () => {
       props: { buildType: "workflow" },
     },
   );
+});
+
+it("skips only code scanning of a repository without supported languages", async () => {
+  const { registrations } = await renderRepository({ codeScanning: false });
+
+  assert.equal(
+    registrations.find(({ name }) => name === "foo-code-scanning"),
+    undefined,
+  );
+  assert.deepEqual(
+    registrations.find(({ name }) => name === "foo-default")?.inputs.rules,
+    { deletion: true, nonFastForward: true },
+  );
+  assert.ok(
+    registrations.some(
+      ({ name }) => name === "foo-private-vulnerability-reporting",
+    ),
+  );
+});
+
+it("imports only a repository, its vulnerability alerts and GitHub Pages", async () => {
+  const { component, registrations } = await renderRepository({
+    import: "bar",
+    pages: { buildType: "workflow" },
+  });
+  component.createReleaseEnvironment();
+  await runtime.disconnect();
+
+  assert.deepEqual(
+    registrations
+      .filter(({ id }) => id)
+      .map(({ id, name, type }) => [type, name, id])
+      .sort(),
+    [
+      ["github:index/repository:Repository", "foo", "bar"],
+      ["github:index/repositoryPages:RepositoryPages", "foo", "bar"],
+      [
+        "github:index/repositoryVulnerabilityAlerts:RepositoryVulnerabilityAlerts",
+        "foo",
+        "bar",
+      ],
+    ],
+  );
+});
+
+it("manages the settings of an organization", async () => {
+  const { component, resources } = await renderOrganization({ import: "42" });
+
+  assert.partialDeepStrictEqual(
+    resources.find(
+      ({ type }) =>
+        type === "github:index/organizationSettings:OrganizationSettings",
+    ),
+    {
+      name: "foo-org",
+      opts: { import: "42", parent: component, protect: true },
+      props: { billingEmail: "foo@example.com" },
+    },
+  );
+});
+
+it("authenticates as an organization with its own token", async () => {
+  const { registrations } = await renderOrganization();
+
+  assert.partialDeepStrictEqual(
+    registrations.find(({ type }) => type === "pulumi:providers:github"),
+    { inputs: { owner: "foo-org" }, name: "foo-org" },
+  );
+});
+
+it("creates a repository under its organization", async () => {
+  const { component, resources } = await renderOrganizationRepository();
+
+  assert.equal(
+    resources.find(({ resource }) => resource === component.repository)?.opts
+      .parent,
+    component.organization,
+  );
+});
+
+it("manages the resources of a repository with the provider of its organization", async () => {
+  const { registrations } = await renderOrganizationRepository();
+  const resources = registrations.filter(({ type }) =>
+    type.startsWith("github:"),
+  );
+
+  assert.ok(resources.length > 1);
+  for (const { provider } of resources) {
+    assert.match(provider ?? "", /::pulumi:providers:github::foo-org::/);
+  }
+});
+
+it("calls the GitHub API with the token of an organization", async () => {
+  const { registrations } = await renderOrganizationRepository();
+  const commands = registrations.filter(
+    ({ type }) => type === "command:local:Command",
+  );
+
+  assert.equal(commands.length, 3);
+  for (const { inputs } of commands) {
+    assert.match(inputs.create, /Bearer \$FOO_ORG_GH_TOKEN"/);
+    assert.match(inputs.delete, /Bearer \$FOO_ORG_GH_TOKEN"/);
+  }
 });

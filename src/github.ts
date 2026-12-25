@@ -1,6 +1,9 @@
 import { local } from "@pulumi/command";
 import {
   ActionsRepositoryPermissions,
+  OrganizationSettings,
+  type OrganizationSettingsArgs,
+  Provider,
   Repository,
   type RepositoryArgs,
   RepositoryDependabotSecurityUpdates,
@@ -15,6 +18,7 @@ import {
 import {
   ComponentResource,
   type ComponentResourceOptions,
+  Config,
   interpolate,
 } from "@pulumi/pulumi";
 
@@ -37,27 +41,73 @@ const repositoryArgs: RepositoryArgs = {
 
 const apiCommand = (
   repository: Repository,
+  tokenVariable: string,
   method: string,
   path: string,
   body?: object,
 ) =>
-  interpolate`curl --fail-with-body --silent --show-error --request ${method} --header "Authorization: Bearer $GH_TOKEN" ${body ? `--data '${JSON.stringify(body)}' ` : ""}https://api.github.com/repos/${repository.fullName}/${path}`;
+  interpolate`curl --fail-with-body --silent --show-error --request ${method} --header "Authorization: Bearer $${tokenVariable}" ${body ? `--data '${JSON.stringify(body)}' ` : ""}https://api.github.com/repos/${repository.fullName}/${path}`;
 
 const toggleArgs = (
   repository: Repository,
+  tokenVariable: string,
   path: string,
 ): local.CommandArgs => {
-  const command = (method: string) => apiCommand(repository, method, path);
+  const command = (method: string) =>
+    apiCommand(repository, tokenVariable, method, path);
 
   return { create: command("PUT"), delete: command("DELETE") };
 };
 
-const codeScanningArgs = (repository: Repository): local.CommandArgs => {
+const codeScanningArgs = (
+  repository: Repository,
+  tokenVariable: string,
+): local.CommandArgs => {
   const command = (state: string) =>
-    apiCommand(repository, "PATCH", "code-scanning/default-setup", { state });
+    apiCommand(
+      repository,
+      tokenVariable,
+      "PATCH",
+      "code-scanning/default-setup",
+      { state },
+    );
 
   return { create: command("configured"), delete: command("not-configured") };
 };
+
+export class GithubOrganization extends ComponentResource {
+  readonly tokenVariable: string;
+
+  constructor(
+    name: string,
+    {
+      import: importId,
+      ...args
+    }: OrganizationSettingsArgs & { import?: string },
+    options?: ComponentResourceOptions,
+  ) {
+    super("infrastructure:github:Organization", name, args, {
+      ...options,
+      providers: [
+        new Provider(name, {
+          owner: name,
+          token: new Config().requireSecret(`${name}-token`),
+        }),
+      ],
+    });
+
+    this.tokenVariable = `${name.replaceAll("-", "_").toUpperCase()}_GH_TOKEN`;
+
+    // Deletion of the settings resets the billing email address.
+    new OrganizationSettings(name, args, {
+      import: importId,
+      parent: this,
+      protect: true,
+    });
+
+    this.registerOutputs();
+  }
+}
 
 export class GithubRepository extends ComponentResource {
   readonly repository: Repository;
@@ -66,14 +116,26 @@ export class GithubRepository extends ComponentResource {
   constructor(
     name: string,
     {
+      codeScanning = true,
+      import: importId,
+      organization,
       pages,
       ...args
     }: Omit<RepositoryArgs, "name" | "pages"> & {
+      codeScanning?: boolean;
+      import?: string;
+      organization?: GithubOrganization;
       pages?: Omit<RepositoryPagesArgs, "repository">;
     },
     options?: ComponentResourceOptions,
   ) {
-    super("infrastructure:github:Repository", name, args, options);
+    super("infrastructure:github:Repository", name, args, {
+      parent: organization,
+      ...options,
+    });
+
+    const codeScanningEnabled = codeScanning && args.visibility !== "private";
+    const tokenVariable = organization?.tokenVariable ?? "GH_TOKEN";
 
     this.#name = name;
     this.repository = new Repository(
@@ -90,7 +152,7 @@ export class GithubRepository extends ComponentResource {
         ...args,
         name,
       },
-      { parent: this, protect: true },
+      { import: importId, parent: this, protect: true },
     );
 
     new RepositoryRuleset(
@@ -118,18 +180,17 @@ export class GithubRepository extends ComponentResource {
         rules: {
           deletion: true,
           nonFastForward: true,
-          requiredCodeScanning:
-            args.visibility === "private"
-              ? undefined
-              : {
-                  requiredCodeScanningTools: [
-                    {
-                      alertsThreshold: "errors",
-                      securityAlertsThreshold: "high_or_higher",
-                      tool: "CodeQL",
-                    },
-                  ],
-                },
+          requiredCodeScanning: codeScanningEnabled
+            ? {
+                requiredCodeScanningTools: [
+                  {
+                    alertsThreshold: "errors",
+                    securityAlertsThreshold: "high_or_higher",
+                    tool: "CodeQL",
+                  },
+                ],
+              }
+            : undefined,
         },
         target: "branch",
       },
@@ -139,7 +200,7 @@ export class GithubRepository extends ComponentResource {
     const vulnerabilityAlerts = new RepositoryVulnerabilityAlerts(
       name,
       { repository: this.repository.name },
-      { deleteBeforeReplace: true, parent: this },
+      { deleteBeforeReplace: true, import: importId, parent: this },
     );
 
     new RepositoryDependabotSecurityUpdates(
@@ -174,20 +235,26 @@ export class GithubRepository extends ComponentResource {
 
     new local.Command(
       `${name}-immutable-releases`,
-      toggleArgs(this.repository, "immutable-releases"),
+      toggleArgs(this.repository, tokenVariable, "immutable-releases"),
       { parent: this },
     );
 
     if (args.visibility !== "private") {
       new local.Command(
         `${name}-private-vulnerability-reporting`,
-        toggleArgs(this.repository, "private-vulnerability-reporting"),
+        toggleArgs(
+          this.repository,
+          tokenVariable,
+          "private-vulnerability-reporting",
+        ),
         { parent: this },
       );
+    }
 
+    if (codeScanningEnabled) {
       new local.Command(
         `${name}-code-scanning`,
-        codeScanningArgs(this.repository),
+        codeScanningArgs(this.repository, tokenVariable),
         { parent: this },
       );
     }
@@ -196,7 +263,7 @@ export class GithubRepository extends ComponentResource {
       new RepositoryPages(
         name,
         { ...pages, repository: this.repository.name },
-        { deleteBeforeReplace: true, parent: this },
+        { deleteBeforeReplace: true, import: importId, parent: this },
       );
     }
 
