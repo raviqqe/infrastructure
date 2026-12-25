@@ -109,7 +109,6 @@ if (stack === "main") {
   });
 
   new GcpProject("pomodoro", {
-    import: true,
     project: "pomodoro-b3526",
     releaseEnvironment: pomodoro.createReleaseEnvironment(),
     repository: pomodoro.repository,
@@ -145,7 +144,6 @@ if (stack === "main") {
   });
 
   new GcpProject("self-talk", {
-    import: true,
     project: "self-talk-3097a",
     releaseEnvironment: selfTalk.createReleaseEnvironment(),
     repository: selfTalk.repository,
@@ -163,7 +161,6 @@ if (stack === "main") {
   });
 
   new GcpProject("tasks", {
-    import: true,
     project: "tasks-3e65d",
     releaseEnvironment: tasks.createReleaseEnvironment(),
     repository: tasks.repository,
