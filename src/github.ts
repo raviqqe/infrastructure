@@ -33,8 +33,8 @@ const repositoryArgs: RepositoryArgs = {
   hasIssues: true,
   hasProjects: true,
   hasWiki: true,
-  squashMergeCommitMessage: "PR_BODY",
-  squashMergeCommitTitle: "PR_TITLE",
+  squashMergeCommitMessage: "COMMIT_MESSAGES",
+  squashMergeCommitTitle: "COMMIT_OR_PR_TITLE",
   visibility: "public",
   webCommitSignoffRequired: true,
 };
