@@ -7,6 +7,7 @@
   "scripts": {
     "build": "tsc",
     "lint": "biome ci --error-on-warnings",
+    "rerun": "node src/scripts/rerun-starved-runs.ts",
     "test": "node --test"
   },
   "dependencies": {
