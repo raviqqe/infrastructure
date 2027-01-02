@@ -1,0 +1,34 @@
+name: rerun
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rerun:
+    strategy:
+      fail-fast: false
+      matrix:
+        owner:
+          - cloe-lang
+          - ein-lang
+          - pen-lang
+          - raviqqe
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: package.json
+      - uses: actions/create-github-app-token@v3.5.0
+        id: token
+        with:
+          client-id: ${{ vars.RERUN_APP_CLIENT_ID }}
+          owner: ${{ matrix.owner }}
+          permission-actions: write
+          permission-checks: read
+          private-key: ${{ secrets.RERUN_APP_PRIVATE_KEY }}
+      - run: node --run rerun
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
